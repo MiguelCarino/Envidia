@@ -114,8 +114,6 @@ a { color: var(--accent); }
   border: 1px solid var(--border); color: var(--muted); background: transparent;
 }
 .btn.ghost:hover { color: var(--accent); border-color: var(--accent); }
-.dl-files { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
-.dl-files .btn { font-size: .78rem; padding: 10px 16px; color: var(--text); }
 .dl-manual { margin: min(38px, calc(clamp(12px, 2vh, 20px) + var(--tall) * .05)) 0 0; }
 .dl-all { margin: min(24px, calc(clamp(8px, 1.2vh, 12px) + var(--tall) * .035)) 0 0;
   font-size: min(1.02rem, calc(.82rem + var(--tall) * .008)); }
@@ -171,8 +169,19 @@ a { color: var(--accent); }
 .copy-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(234,179,8,.05); }
 .copy-btn.done { border-color: #22c55e; color: #22c55e; background: rgba(34,197,94,.08); }
 .term-copy { position: absolute; top: 10px; right: 10px; background: rgba(5,5,5,.85); }
-.modal :not(.terminal) > code { font-family: var(--mono); background: #1a1a1a; padding: 1px 5px; border-radius: 3px; color: #fde68a; overflow-wrap: anywhere; }
+.modal :not(.terminal) > code { font-family: var(--mono); background: #1a1a1a; padding: 1px 5px; border-radius: 3px; color: #fde68a;; overflow-wrap: anywhere; }
+/* the executable for this system: butter's download pick */
+.picks { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 6px; }
+.pick { flex: 0 1 240px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 14px 18px; border-radius: 10px; text-decoration: none; font: inherit; cursor: pointer;
+  border: 1px solid var(--accent); background: var(--accent); color: #050505; transition: .15s; }
+.pick:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.pick b { font-size: 1.1rem; font-weight: 600; }
+.pick .fmt { font-family: var(--mono); font-size: .68rem; color: #3a2c00; text-transform: uppercase; letter-spacing: .06em; }
 .small { font-size: .82rem; }
+/* the second offer in a system's sheet: Envidia itself, under the by-hand commands */
+.modal-body .or { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border); }
+.modal-body .or strong { color: var(--pink); }
 /* The dialog chips under the install block: a sample report, what it checks,
    what it cannot prove. Each opens a sheet; app.js puts focus back on the chip. */
 .info-chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px;
@@ -230,15 +239,3 @@ a { color: var(--accent); }
   .report { padding: .9rem 1rem; font-size: .72rem; }
 }
 @media (prefers-reduced-motion: reduce) { .dl-btn, .btn, .chip { transition: none; } }
-
-/* ---- AI Bloat Certified (branding.carino.systems, section 08) ---- */
-/* A two-part seal for the top of a project page. Gold half with the rosette,
-   dark half with the verdict; one gold hairline around both. */
-.cert-badge { display: inline-flex; align-items: stretch; vertical-align: middle; font-family: var(--mono); font-size: .65rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; line-height: 1; border: 1px solid var(--accent); border-radius: 5px; overflow: hidden; white-space: nowrap; box-shadow: 0 0 14px rgba(234,179,8,.15); }
-.cert-badge .cert-l { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px 5px 5px; background: var(--accent); color: #050505; }
-.cert-badge .cert-r { display: inline-flex; align-items: center; padding: 5px 9px; background: #0b0b0b; color: var(--accent); }
-.cert-badge .cert-seal { width: 15px; height: 15px; flex: none; }
-.cert-badge .cert-rosette { fill: #050505; }
-.cert-badge .cert-check { fill: none; stroke: var(--accent); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-/* centred above the mark; fitScreen() in app.js absorbs the height it adds */
-.cert-top { margin: 0 0 min(28px, calc(clamp(8px, 1.4vh, 16px) + var(--tall) * .03)); }

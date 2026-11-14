@@ -40,7 +40,52 @@ see [web/fonts/OFL.txt](web/fonts/OFL.txt)).
 
 Licensed under AGPL-3.0-or-later, see [COPYING](COPYING).
 
-## Run it
+## By hand first
+
+You do not need Envidia to ask the question. It only runs the system's own
+tools, so every check can be typed as a command. For an NVIDIA card,
+`nvidia-smi` answers nearly all of it:
+
+```bash
+echo "== Replays and retrains since boot =="
+nvidia-smi -q | grep -iE "replays since reset|replay number rollovers" | sed -E 's/^ +//; s/ +:/:/'
+echo "== Card, VBIOS, link width now, link width max =="
+nvidia-smi --query-gpu=name,vbios_version,pcie.link.width.current,pcie.link.width.max --format=csv,noheader
+echo "== Processes on the card: pid, load, name =="
+nvidia-smi pmon -c 1 | awk '!/^#/ && $2 != "-" {print $2, $4 "%", $NF}'
+echo "== Driver errors: $(journalctl -k --no-pager -g 'NVRM: Xid' 2>/dev/null | grep -c 'NVRM: Xid') Xid lines in the journal, newest last =="
+journalctl -k --no-pager -g "NVRM: Xid" 2>/dev/null | grep "NVRM: Xid" | tail -n 3
+r=$(nvidia-smi -q | awk -F: '/Replays Since Reset/ {s += $2} END {print s + 0}')
+o=$(nvidia-smi -q | awk -F: '/Replay Number Rollovers/ {s += $2} END {print s + 0}')
+w=$(nvidia-smi --query-gpu=pcie.link.width.current,pcie.link.width.max --format=csv,noheader | awk -F', ' '$1 + 0 < $2 + 0 {n++} END {print n + 0}')
+x=$(journalctl -k --no-pager -g 'NVRM: Xid' 2>/dev/null | grep -c 'NVRM: Xid')
+g=$(journalctl -k --no-pager -g 'NVRM: Xid' 2>/dev/null | grep -c '): 79,')
+m=$(nvidia-smi pmon -c 1 | awk '!/^#/ {print $NF}' | grep -ciE '^(xmrig|t-?rex|nbminer|lolminer|gminer|phoenixminer|ethminer|teamredminer|bzminer|rigel|srbminer|nanominer|ccminer)')
+n=$((r + o + w + x + m))
+if [ $((m + g)) -gt 0 ]; then v="Caught in 4K."; elif [ $o -gt 0 ] || [ $r -ge 100 ]; then v="It's complicated."; elif [ $n -gt 0 ]; then v="Flirty, but faithful where it counts."; else v="Faithful."; fi
+echo "== VERDICT: $v Cheated on you $n times (replays $r, retrains $o, narrow link $w, driver errors $x, miners $m) =="
+```
+
+Each line prints a label and only the lines that matter, and the last one is
+the verdict:
+
+```
+== VERDICT: Caught in 4K. Cheated on you 1491 times (replays 1482, retrains 3, narrow link 1, driver errors 4, miners 1) ==
+```
+
+Replays are packets re-sent to the motherboard and a rollover is the link
+retraining. A width below the maximum means fewer lanes than card and slot
+support. `pmon` lists every process on the card. Xid 79 is the card falling off
+the bus.
+
+[docs/MANUAL.md](docs/MANUAL.md) has every command for NVIDIA, AMD, Intel,
+integrated graphics, Apple silicon and Windows, and says which questions do not
+apply to which GPU.
+
+## Or let Envidia do it
+
+Envidia runs those checks for you, keeps the count across reboots, compares the
+processes with known miners and gives a verdict.
 
 ### Download
 
@@ -62,17 +107,23 @@ hoc, not notarised). On Windows, run the `.exe` from PowerShell; it is not
 code-signed, so SmartScreen may warn. Check the files against `SHA256SUMS-x86_64`
 and `SHA256SUMS-arm64`.
 
+The 0.1.0 files predate the support for system-chip GPUs (Raspberry Pi,
+Snapdragon, Mali), where Envidia can only report driver hangs and processes
+anyway; install from source for that.
+
 ### From source
 
-No dependencies, Python 3.9+.
+No dependencies, Python 3.9+ and Git. This is the way to get the latest code.
 
 ```bash
-python3 -m pip install .
+pipx install git+https://github.com/MiguelCarino/Envidia
 ```
 
 ```bash
 envidia
 ```
+
+From a clone, `python3 -m pip install .` does the same.
 
 Or without installing, from the repo root:
 
@@ -95,12 +146,12 @@ cron job or a login script.
 
 | Accusation | Real signal | Where it comes from |
 | --- | --- | --- |
-| Made the motherboard repeat itself | PCIe replay counter, AER correctable errors | `nvidia-smi -q -x`; Linux `/sys/bus/pci/devices/*/aer_dev_*` |
+| Made the motherboard repeat itself | PCIe replay counter, AER correctable errors | `nvidia-smi -q -x`; amdgpu `pcie_replay_count`; Linux `/sys/bus/pci/devices/*/aer_dev_*` |
 | Renegotiated the relationship | Replay rollovers (link retrain) | `nvidia-smi -q -x` |
 | Walked out / dropped the conversation | PCIe fatal and non-fatal errors | Linux AER counters, for the card and every bridge above it |
 | Only giving you x*N* of an x16 | Link trained below what both ends support | sysfs link width on Linux, `nvidia-smi` on Windows |
 | Disappeared on you | NVIDIA Xid 79, "fallen off the bus" | Kernel log (`journalctl -k`, else `dmesg`) |
-| Had to be reset / revived | amdgpu resets, i915 hangs, Windows TDR event 4101, Apple `recoveryCount` | Kernel log; Windows System event log; macOS I/O Registry |
+| Had to be reset / revived | amdgpu resets, i915 hangs, system-chip GPU hangs (msm, panfrost, v3d), Windows TDR event 4101, Apple `recoveryCount` | Kernel log; Windows System event log; macOS I/O Registry |
 | Carries retired pages / remapped rows | VRAM that has degraded, stored on the card itself | `nvidia-smi -q -x` (workstation and datacenter cards) |
 | Says its VBIOS is ... | Firmware version, for you to compare against stock | `nvidia-smi`; sysfs `vbios_version` for AMD |
 | Is a known crypto miner | Process name, or a mining-pool address on its command line | Whoever holds the GPU right now |
@@ -143,7 +194,8 @@ count. It only knows about boots during which you ran the tool. It lives at
 | --- | --- | --- |
 | macOS, Apple silicon | Recoveries, restart reports, per-process GPU share, idle check | Yes (M2) |
 | Linux, NVIDIA | Replays, AER, link width, Xid log, ECC and row remaps, processes | Yes (RTX 4090, Fedora) |
-| Linux, AMD / Intel | AER, link width, reset and hang log, VBIOS (AMD), DRM fdinfo processes | No, fixtures only |
+| Linux, AMD / Intel | AER, link width, replay count (AMD), reset and hang log, VBIOS (AMD), DRM fdinfo processes | No, fixtures only |
+| Linux, system-chip GPUs (Raspberry Pi, Snapdragon, Mali) | Driver hangs and DRM fdinfo processes | No, fixtures only |
 | Windows | TDR and driver events, WHEA PCIe errors, per-process GPU counters, `nvidia-smi` | No, fixtures only |
 
 The NVIDIA XML fixture is reconstructed from the documented layout. If a real

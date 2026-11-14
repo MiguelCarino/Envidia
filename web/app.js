@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // envidia.carino.systems, after butter.carino.systems' app.js. Each platform
-// button opens that system's downloads, how to run them and what Envidia checks there; without
-// JS it is a link to the README. The reader's own system is marked. The chips
-// open the sample report, what it checks and what it cannot prove. This page
-// fetches nothing.
+// button opens that system's sheet: the commands to check by hand first, then
+// Envidia itself; without JS it is a link to the manual. The reader's own system
+// is marked. The chips open the sample report, what it checks and what it cannot
+// prove. This page fetches nothing.
 'use strict';
 
 const chips = Array.from(document.querySelectorAll('#downloads .dl-btn'));

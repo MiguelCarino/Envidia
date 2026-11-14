@@ -21,7 +21,6 @@
        does, the version, the platform buttons. No navbar on this page. -->
   <header class="hero" role="main">
     <div class="wrap">
-      <p class="cert-top"><span class="cert-badge" role="img" aria-label="AI Bloat Certified" title="AI Bloat Certified"><span class="cert-l"><svg class="cert-seal" viewBox="0 0 16 16" aria-hidden="true"><path class="cert-rosette" d="M8 0L9.71 1.62L12 1.07L12.67 3.33L14.93 4L14.38 6.29L16 8L14.38 9.71L14.93 12L12.67 12.67L12 14.93L9.71 14.38L8 16L6.29 14.38L4 14.93L3.33 12.67L1.07 12L1.62 9.71L0 8L1.62 6.29L1.07 4L3.33 3.33L4 1.07L6.29 1.62Z"/><path class="cert-check" d="M4.9 8.3L7 10.4L11.2 5.9"/></svg>AI Bloat</span><span class="cert-r">Certified</span></span></p>
       <!-- The mark over the tally: the gold dots are boots, the pink ones between
            them light up in turn, which is what Envidia counts across reboots.
            Decorative (aria-hidden): the headline says it in words. -->
@@ -49,26 +48,27 @@
         <li>Is it working behind your back? Every process on it right now, and any crypto miner among them.</li>
       </ul>
 
-      <p class="version" id="version">Version <strong>0.1.0</strong> · Linux · Windows · macOS · AGPL-3.0</p>
+      <p class="version" id="version">By hand, or with Envidia <strong>0.1.0</strong> · Linux · Windows · macOS · AGPL-3.0</p>
 
-      <!-- The hrefs are the no-JS path: the README's install section. With JS,
-           each button opens that system's two commands and what it checks there. -->
+      <!-- The hrefs are the no-JS path: the manual. With JS, each button opens
+           that system's sheet: the commands to check by hand first, then
+           Envidia itself (one file for x86_64 or arm64, or pipx). -->
       <div class="downloads" id="downloads">
-        <a class="dl-btn" data-platform="linux" href="https://github.com/MiguelCarino/Envidia#run-it"
+        <a class="dl-btn" data-platform="linux" href="https://github.com/MiguelCarino/Envidia/blob/main/docs/MANUAL.md"
            aria-haspopup="dialog" aria-controls="linuxDialog">
-          <span class="rec">for your system</span><b>🐧 Linux</b><span class="fmt">NVIDIA · AMD · Intel</span></a>
-        <a class="dl-btn" data-platform="macos" href="https://github.com/MiguelCarino/Envidia#run-it"
+          <span class="rec">for your system</span><b>🐧 Linux</b><span class="fmt">by hand · or the binary</span></a>
+        <a class="dl-btn" data-platform="macos" href="https://github.com/MiguelCarino/Envidia/blob/main/docs/MANUAL.md"
            aria-haspopup="dialog" aria-controls="macDialog">
-          <span class="rec">for your system</span><b> macOS</b><span class="fmt">Apple silicon · Intel</span></a>
-        <a class="dl-btn" data-platform="windows" href="https://github.com/MiguelCarino/Envidia#run-it"
+          <span class="rec">for your system</span><b> macOS</b><span class="fmt">by hand · or the binary</span></a>
+        <a class="dl-btn" data-platform="windows" href="https://github.com/MiguelCarino/Envidia/blob/main/docs/MANUAL.md"
            aria-haspopup="dialog" aria-controls="windowsDialog">
-          <span class="rec">for your system</span><b>🪟 Windows</b><span class="fmt">10 / 11</span></a>
+          <span class="rec">for your system</span><b>🪟 Windows</b><span class="fmt">by hand · or the .exe</span></a>
       </div>
 
       <p class="dl-manual"><button class="btn ghost" type="button" id="installBtn"
          aria-haspopup="dialog" aria-controls="installDialog">⌨ Or install with Python</button></p>
-      <p class="dl-all"><a href="https://github.com/MiguelCarino/Envidia">Source and README on GitHub →</a></p>
-      <p class="dl-note">One file to download and run: no Python, nothing to install, no sudo. For x86_64 and arm64. Tried on real hardware on an Apple M2 and an NVIDIA RTX 4090 on Linux; Windows is tested against fixtures so far.</p>
+      <p class="dl-all"><a href="https://github.com/MiguelCarino/Envidia/blob/main/docs/MANUAL.md">Every command, for every GPU →</a></p>
+      <p class="dl-note">Pick your system for the commands to check by hand: nothing to install. Envidia is the second offer there, for the running count and the verdict: one file to download, for x86_64 or arm64, or pipx. Tried on real hardware on an Apple M2 and an NVIDIA RTX 4090 on Linux. <a href="https://github.com/MiguelCarino/Envidia/releases">All versions and checksums</a>.</p>
       <p class="info-chips">
         <button class="chip hot" type="button" data-dialog="reportDialog" aria-haspopup="dialog" aria-controls="reportDialog">See a report</button>
         <button class="chip" type="button" data-dialog="checksDialog" aria-haspopup="dialog" aria-controls="checksDialog">What it checks</button>
@@ -109,74 +109,129 @@
 
   <dialog class="modal" id="linuxDialog" aria-labelledby="linuxTitle">
     <div class="modal-head">
-      <h2 class="modal-title" id="linuxTitle">Envidia for Linux</h2>
+      <h2 class="modal-title" id="linuxTitle">On Linux</h2>
       <form method="dialog"><button class="modal-x" aria-label="Close">✕</button></form>
     </div>
     <div class="modal-body">
-      <p><strong>1. Download it</strong>, one file (most PCs are x86_64):</p>
-      <p class="dl-files">
-        <a class="btn ghost" href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/envidia-0.1.0-linux-x86_64" download>x86_64</a>
-        <a class="btn ghost" href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/envidia-0.1.0-linux-arm64" download>arm64</a>
-      </p>
-      <p><strong>2. Ask it</strong>, in the folder you saved it to:</p>
-      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">$</span> <span class="cmd" id="linuxrun">chmod +x envidia-0.1.0-linux-x86_64 &amp;&amp; ./envidia-0.1.0-linux-x86_64</span></code></div><button type="button" class="copy-btn term-copy" data-copy="linuxrun" aria-label="Copy the run command">Copy</button></div>
-      <p class="small">On arm64, use <code>envidia-0.1.0-linux-arm64</code> instead. Needs glibc 2.35 or newer (Ubuntu 22.04, Fedora 36, Debian 12 and later). Or with Python: <code>pipx install git+https://github.com/MiguelCarino/Envidia</code>, then <code>envidia</code>.</p>
-      <p>What it checks here:</p>
-      <ul class="list">
-        <li><strong>The PCIe link:</strong> replay counters, AER errors on the card and every bridge above it, and a link running below x16.</li>
-        <li><strong>The kernel log:</strong> NVIDIA Xid errors (79 is the card falling off the bus), amdgpu resets and i915 hangs.</li>
-        <li><strong>Its past:</strong> retired pages, remapped rows and lifetime ECC errors on NVIDIA workstation cards; the VBIOS version on NVIDIA and AMD.</li>
-        <li><strong>Its company:</strong> every process on the GPU, through <code>nvidia-smi</code> or DRM fdinfo.</li>
-      </ul>
-      <p class="small">Parts of the kernel log and other users' processes are only readable as root. NVIDIA cards need <code>nvidia-smi</code>, which comes with the driver. Tried on an NVIDIA RTX 4090; AMD and Intel are tested against fixtures so far.</p>
+      <p><strong>By hand.</strong> Nothing to install. On an NVIDIA card, <code>nvidia-smi</code> comes with the driver and answers nearly all of it:</p>
+      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">$</span> <span class="cmd" id="linuxhand">echo "== Replays and retrains since boot =="
+nvidia-smi -q | grep -iE "replays since reset|replay number rollovers" | sed -E 's/^ +//; s/ +:/:/'
+echo "== Card, VBIOS, link width now, link width max =="
+nvidia-smi --query-gpu=name,vbios_version,pcie.link.width.current,pcie.link.width.max --format=csv,noheader
+echo "== Processes on the card: pid, load, name =="
+nvidia-smi pmon -c 1 | awk '!/^#/ &amp;&amp; $2 != "-" {print $2, $4 "%", $NF}'
+echo "== Driver errors: $(journalctl -k --no-pager -g 'NVRM: Xid' 2&gt;/dev/null | grep -c 'NVRM: Xid') Xid lines in the journal, newest last =="
+journalctl -k --no-pager -g "NVRM: Xid" 2&gt;/dev/null | grep "NVRM: Xid" | tail -n 3
+r=$(nvidia-smi -q | awk -F: '/Replays Since Reset/ {s += $2} END {print s + 0}')
+o=$(nvidia-smi -q | awk -F: '/Replay Number Rollovers/ {s += $2} END {print s + 0}')
+w=$(nvidia-smi --query-gpu=pcie.link.width.current,pcie.link.width.max --format=csv,noheader | awk -F', ' '$1 + 0 &lt; $2 + 0 {n++} END {print n + 0}')
+x=$(journalctl -k --no-pager -g 'NVRM: Xid' 2&gt;/dev/null | grep -c 'NVRM: Xid')
+g=$(journalctl -k --no-pager -g 'NVRM: Xid' 2&gt;/dev/null | grep -c '): 79,')
+m=$(nvidia-smi pmon -c 1 | awk '!/^#/ {print $NF}' | grep -ciE '^(xmrig|t-?rex|nbminer|lolminer|gminer|phoenixminer|ethminer|teamredminer|bzminer|rigel|srbminer|nanominer|ccminer)')
+n=$((r + o + w + x + m))
+if [ $((m + g)) -gt 0 ]; then v="Caught in 4K."; elif [ $o -gt 0 ] || [ $r -ge 100 ]; then v="It's complicated."; elif [ $n -gt 0 ]; then v="Flirty, but faithful where it counts."; else v="Faithful."; fi
+echo "== VERDICT: $v Cheated on you $n times (replays $r, retrains $o, narrow link $w, driver errors $x, miners $m) =="</span></code></div><button type="button" class="copy-btn term-copy" data-copy="linuxhand" aria-label="Copy the NVIDIA commands">Copy</button></div>
+      <p class="small">Replays are packets re-sent to the motherboard and a rollover is the link retraining; both reset at boot. A width below the maximum means fewer lanes than card and slot support, and x1 is a mining riser. Compare the VBIOS with the stock ones for your exact card. Xid 79 is the card falling off the bus. Each line prints a label and only the lines that matter, and the last ones add it up into a verdict and a count for this boot, so the block can be pasted whole.</p>
+      <p>On an AMD Radeon card the driver publishes the same facts as files. Change <code>card1</code> in the first line to yours:</p>
+      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">$</span> <span class="cmd" id="amdhand">c=/sys/class/drm/card1/device
+echo "PCIe replays since boot: $(cat $c/pcie_replay_count 2&gt;/dev/null || echo 'not reported')"
+echo "Link width: x$(cat $c/current_link_width) of x$(cat $c/max_link_width)"
+echo "VBIOS: $(cat $c/vbios_version)"
+echo "Driver resets in the journal: $(journalctl -k --no-pager -g 'amdgpu.*GPU reset begin' 2&gt;/dev/null | grep -c 'GPU reset')"
+r=$(cat $c/pcie_replay_count 2&gt;/dev/null || echo 0)
+w=$([ "$(cat $c/current_link_width 2&gt;/dev/null)" -lt "$(cat $c/max_link_width 2&gt;/dev/null)" ] 2&gt;/dev/null &amp;&amp; echo 1 || echo 0)
+x=$(journalctl -k --no-pager -g 'amdgpu.*GPU reset begin' 2&gt;/dev/null | grep -c 'GPU reset')
+n=$((r + w + x))
+if [ $x -gt 0 ] || [ $r -ge 100 ]; then v="It's complicated."; elif [ $n -gt 0 ]; then v="Flirty, but faithful where it counts."; else v="Faithful."; fi
+echo "== VERDICT: $v Cheated on you $n times (replays $r, narrow link $w, driver resets $x) =="</span></code></div><button type="button" class="copy-btn term-copy" data-copy="amdhand" aria-label="Copy the AMD commands">Copy</button></div>
+      <p class="small">Intel cards, integrated graphics and Arm boards have less to read: <a href="https://github.com/MiguelCarino/Envidia/blob/main/docs/MANUAL.md">the full manual</a> has every command and says which questions do not apply to which GPU. These follow NVIDIA's and the kernel's documentation; this project has not run them on a card.</p>
+      <p class="or"><strong>Or let Envidia do it.</strong> It runs the same checks for you, keeps the count across reboots, compares the processes with known miners and gives a verdict.</p>
+      <p>One file to download and run, with no Python needed. Most PCs are x86_64:</p>
+      <div class="picks">
+        <a class="pick" href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/envidia-0.1.0-linux-x86_64" download>
+          <b>x86_64</b><span class="fmt">Linux · 21 MB</span></a>
+        <a class="pick" href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/envidia-0.1.0-linux-arm64" download>
+          <b>arm64</b><span class="fmt">Linux · 20 MB</span></a>
+      </div>
+      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">$</span> <span class="cmd" id="linuxrun">chmod +x envidia-0.1.0-linux-x86_64
+./envidia-0.1.0-linux-x86_64</span></code></div><button type="button" class="copy-btn term-copy" data-copy="linuxrun" aria-label="Copy the commands that run the download">Copy</button></div>
+      <p>On arm64, use <code>envidia-0.1.0-linux-arm64</code> instead. Or with Python: install with pipx, which your distribution packages, then run <code>envidia</code>. This is the way to get the latest code.</p>
+      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">$</span> <span class="cmd" id="linuxcmd">pipx install git+https://github.com/MiguelCarino/Envidia</span></code></div><button type="button" class="copy-btn term-copy" data-copy="linuxcmd" aria-label="Copy the install command">Copy</button></div>
+      <p class="small">Parts of the kernel log and other users' processes are only readable as root. The executables need glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 or later). On a Raspberry Pi or a Snapdragon laptop the graphics is part of the system chip, not a PCIe card: Envidia can only report driver hangs and processes there, and only when installed with pipx, since the 0.1.0 downloads predate that. Tried on an NVIDIA RTX 4090; AMD and Intel are tested against fixtures so far. Checksums: <a href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/SHA256SUMS-x86_64">x86_64</a>, <a href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/SHA256SUMS-arm64">arm64</a>.</p>
     </div>
   </dialog>
 
   <dialog class="modal" id="macDialog" aria-labelledby="macTitle">
     <div class="modal-head">
-      <h2 class="modal-title" id="macTitle">Envidia for macOS</h2>
+      <h2 class="modal-title" id="macTitle">On macOS</h2>
       <form method="dialog"><button class="modal-x" aria-label="Close">✕</button></form>
     </div>
     <div class="modal-body">
-      <p><strong>1. Download it</strong>, one file (Apple menu ▸ About This Mac says which chip you have):</p>
-      <p class="dl-files">
-        <a class="btn ghost" href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/envidia-0.1.0-macos-arm64" download>Apple silicon</a>
-        <a class="btn ghost" href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/envidia-0.1.0-macos-x86_64" download>Intel</a>
-      </p>
-      <p><strong>2. Ask it</strong> in Terminal, in your Downloads folder:</p>
-      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">$</span> <span class="cmd" id="macrun">xattr -d com.apple.quarantine envidia-0.1.0-macos-arm64; chmod +x envidia-0.1.0-macos-arm64 &amp;&amp; ./envidia-0.1.0-macos-arm64</span></code></div><button type="button" class="copy-btn term-copy" data-copy="macrun" aria-label="Copy the run command">Copy</button></div>
-      <p class="small">On an Intel Mac, use <code>envidia-0.1.0-macos-x86_64</code> instead. The <code>xattr</code> step clears the download mark: the file is signed ad hoc, not notarised. Or with Python: <code>pipx install git+https://github.com/MiguelCarino/Envidia</code> (<code>brew install pipx</code> first), then <code>envidia</code>.</p>
-      <p>What it checks here:</p>
-      <ul class="list">
-        <li><strong>Recoveries:</strong> how many times the driver had to reset the GPU this boot, and the GPU restart reports macOS has filed.</li>
-        <li><strong>Its company:</strong> every process holding the GPU and each one's share of it, with no sudo.</li>
-        <li><strong>Behind your back:</strong> a busy GPU while the keyboard and mouse have been idle for a minute or more.</li>
-      </ul>
-      <p class="small">On Apple silicon the GPU is part of the chip, so it has no VBIOS and no mining past to find. Tried on an Apple M2; the Intel build has only been started on GitHub's machines.</p>
+      <p><strong>By hand.</strong> Nothing to install and no sudo: it is all in the I/O Registry. In Terminal:</p>
+      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">$</span> <span class="cmd" id="machand">echo "== GPU recoveries this boot, and load now =="
+ioreg -r -d 1 -w 0 -c IOAccelerator | grep -o '"PerformanceStatistics" = {[^}]*}' | tr ',' '\n' | grep -E "recoveryCount|Device Utilization" | tr -d '"' | sed 's/=/: /'
+echo "== Processes holding the GPU: handles, name =="
+ioreg -r -w 0 -c IOAccelerator -l | grep -o '"IOUserClientCreator" = "[^"]*"' | sed -E 's/.*, (.*)"/\1/' | sort | uniq -c | sort -rn | head -n 15
+r=$(ioreg -r -d 1 -w 0 -c IOAccelerator | grep -o '"recoveryCount"=[0-9]*' | cut -d= -f2 | awk '{s += $1} END {print s + 0}')
+m=$(ioreg -r -w 0 -c IOAccelerator -l | grep -o '"IOUserClientCreator" = "[^"]*"' | grep -ciE ', (xmrig|t-?rex|nbminer|lolminer|gminer|phoenixminer|ethminer|teamredminer|bzminer|rigel|srbminer|nanominer|ccminer)')
+if [ $m -gt 0 ]; then v="Caught in 4K."; elif [ $r -gt 0 ]; then v="It's complicated."; else v="Faithful."; fi
+echo "== VERDICT: $v Cheated on you $((r + m)) times (recoveries $r, miners $m) =="</span></code></div><button type="button" class="copy-btn term-copy" data-copy="machand" aria-label="Copy the macOS commands">Copy</button></div>
+      <p class="small"><code>recoveryCount</code> is how many times the driver had to reset a hung GPU this boot. The second part lists the processes holding the GPU, and the last lines give the verdict; for the load of each, open Activity Monitor ▸ <em>Window</em> ▸ <em>GPU History</em>. On Apple silicon the GPU is part of the chip, so there is no VBIOS and no mining past to look for. These were run on an Apple M2. <a href="https://github.com/MiguelCarino/Envidia/blob/main/docs/MANUAL.md">The full manual</a> has the rest.</p>
+      <p class="or"><strong>Or let Envidia do it.</strong> It works out each process's share of the GPU, notices a busy GPU while you were away from the keyboard, and keeps the count across reboots.</p>
+      <p>One file to download and run, with no Python needed. Apple menu ▸ <em>About This Mac</em> says which chip you have:</p>
+      <div class="picks">
+        <a class="pick" href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/envidia-0.1.0-macos-arm64" download>
+          <b>Apple silicon</b><span class="fmt">macOS arm64 · 8 MB</span></a>
+        <a class="pick" href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/envidia-0.1.0-macos-x86_64" download>
+          <b>Intel</b><span class="fmt">macOS x86_64 · 9 MB</span></a>
+      </div>
+      <p>It is signed ad hoc, not notarised by Apple, so clear the download mark once, then run it, from your Downloads folder:</p>
+      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">$</span> <span class="cmd" id="macrun">xattr -d com.apple.quarantine envidia-0.1.0-macos-arm64
+chmod +x envidia-0.1.0-macos-arm64
+./envidia-0.1.0-macos-arm64</span></code></div><button type="button" class="copy-btn term-copy" data-copy="macrun" aria-label="Copy the commands that run the download">Copy</button></div>
+      <p>On an Intel Mac, use <code>envidia-0.1.0-macos-x86_64</code> instead. Or with Python: install with pipx (<code>brew install pipx</code> if you don't have it), then run <code>envidia</code>.</p>
+      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">$</span> <span class="cmd" id="maccmd">pipx install git+https://github.com/MiguelCarino/Envidia</span></code></div><button type="button" class="copy-btn term-copy" data-copy="maccmd" aria-label="Copy the install command">Copy</button></div>
+      <p class="small">Tried on an Apple M2; the Intel build has only been started on GitHub's machines. Checksums: <a href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/SHA256SUMS-x86_64">x86_64</a>, <a href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/SHA256SUMS-arm64">arm64</a>.</p>
     </div>
   </dialog>
 
   <dialog class="modal" id="windowsDialog" aria-labelledby="windowsTitle">
     <div class="modal-head">
-      <h2 class="modal-title" id="windowsTitle">Envidia for Windows</h2>
+      <h2 class="modal-title" id="windowsTitle">On Windows</h2>
       <form method="dialog"><button class="modal-x" aria-label="Close">✕</button></form>
     </div>
     <div class="modal-body">
-      <p><strong>1. Download it</strong>, one file (most PCs are x64; Settings ▸ System ▸ About says which):</p>
-      <p class="dl-files">
-        <a class="btn ghost" href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/envidia-0.1.0-windows-x86_64.exe" download>x64</a>
-        <a class="btn ghost" href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/envidia-0.1.0-windows-arm64.exe" download>Arm</a>
-      </p>
-      <p><strong>2. Ask it</strong> in PowerShell, in your Downloads folder:</p>
-      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">&gt;</span> <span class="cmd" id="winrun">.\envidia-0.1.0-windows-x86_64.exe</span></code></div><button type="button" class="copy-btn term-copy" data-copy="winrun" aria-label="Copy the run command">Copy</button></div>
-      <p class="small">On Windows on Arm, use <code>envidia-0.1.0-windows-arm64.exe</code> instead. It is not code-signed, so SmartScreen may warn: choose <em>More info</em> ▸ <em>Run anyway</em>. Or with Python and Git: <code>py -m pip install git+https://github.com/MiguelCarino/Envidia</code>, then <code>py -m envidia</code>.</p>
-      <p>What it checks here:</p>
-      <ul class="list">
-        <li><strong>Driver resets:</strong> every time Windows had to restart the display driver (event 4101), and the errors the GPU driver logged.</li>
-        <li><strong>The PCIe link:</strong> WHEA hardware errors that name your card, and the replay counters on NVIDIA.</li>
-        <li><strong>Its company:</strong> every process on the GPU, from the same counters Task Manager reads.</li>
-      </ul>
-      <p class="small">Windows 10 or 11. Not yet tried on a Windows PC: the code is tested against fixtures.</p>
+      <p><strong>By hand.</strong> Nothing to install. For who is using the GPU, open Task Manager ▸ <em>Details</em>, right-click a column header ▸ <em>Select columns</em>, and tick <em>GPU</em> and <em>Dedicated GPU memory</em>. For the rest, in PowerShell:</p>
+      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">&gt;</span> <span class="cmd" id="winhand">echo ("Display driver resets (event 4101): " + @(Get-WinEvent -FilterHashtable @{LogName='System'; Id=4101} -ErrorAction SilentlyContinue).Count)
+echo "== NVIDIA: replays and retrains since boot =="
+nvidia-smi -q | Select-String "Replays Since Reset|Replay Number Rollovers" | ForEach-Object { $_.Line.Trim() }
+echo "== NVIDIA: card, VBIOS, link width now, link width max =="
+nvidia-smi --query-gpu=name,vbios_version,pcie.link.width.current,pcie.link.width.max --format=csv,noheader
+echo "== Busiest GPU engines: process id, load =="
+(Get-Counter '\GPU Engine(*)\Utilization Percentage').CounterSamples | Where-Object CookedValue -gt 1 | Sort-Object CookedValue -Descending | Select-Object -First 8 @{n='pid';e={($_.InstanceName -split '_')[1]}}, @{n='percent';e={[math]::Round($_.CookedValue, 1)}}
+$t = @(Get-WinEvent -FilterHashtable @{LogName='System'; Id=4101} -ErrorAction SilentlyContinue).Count
+$q = if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) { nvidia-smi -q }
+$r = [int]($q | Select-String 'Replays Since Reset\s*:\s*(\d+)' | ForEach-Object { [int]$_.Matches[0].Groups[1].Value } | Measure-Object -Sum).Sum
+$o = [int]($q | Select-String 'Replay Number Rollovers\s*:\s*(\d+)' | ForEach-Object { [int]$_.Matches[0].Groups[1].Value } | Measure-Object -Sum).Sum
+$m = @(Get-Process | Where-Object Name -match '^(xmrig|t-?rex|nbminer|lolminer|gminer|phoenixminer|ethminer|teamredminer|bzminer|rigel|srbminer|nanominer|ccminer)').Count
+$n = $t + $r + $o + $m
+$v = if ($m -gt 0) { "Caught in 4K." } elseif ($t -gt 0 -or $o -gt 0 -or $r -ge 100) { "It's complicated." } elseif ($n -gt 0) { "Flirty, but faithful where it counts." } else { "Faithful." }
+echo "== VERDICT: $v Cheated on you $n times (driver resets $t, replays $r, retrains $o, miners $m) =="</span></code></div><button type="button" class="copy-btn term-copy" data-copy="winhand" aria-label="Copy the PowerShell commands">Copy</button></div>
+      <p class="small">The first line counts the times Windows had to restart the display driver. The next two are for NVIDIA cards: replays and retrains, then the VBIOS and the link width. Then the busiest processes by id, and the last lines give the verdict. For AMD and Intel cards Windows has no built-in view of these: HWiNFO64 shows PCIe errors and GPU-Z shows the VBIOS. <a href="https://github.com/MiguelCarino/Envidia/blob/main/docs/MANUAL.md">The full manual</a> has the rest. This project has not run these on a PC with a graphics card.</p>
+      <p class="or"><strong>Or let Envidia do it.</strong> It reads the event log and the same counters as Task Manager, compares the processes with known miners and keeps the count across reboots.</p>
+      <p>One file to download and run, with no Python needed. Most PCs are x64; Settings ▸ <em>System</em> ▸ <em>About</em> says which:</p>
+      <div class="picks">
+        <a class="pick" href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/envidia-0.1.0-windows-x86_64.exe" download>
+          <b>x64</b><span class="fmt">Windows · 9 MB</span></a>
+        <a class="pick" href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/envidia-0.1.0-windows-arm64.exe" download>
+          <b>Arm</b><span class="fmt">Windows on Arm · 9 MB</span></a>
+      </div>
+      <p>Run it from PowerShell, in your Downloads folder. It isn't code-signed, so SmartScreen may warn: choose <em>More info</em> ▸ <em>Run anyway</em>.</p>
+      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">&gt;</span> <span class="cmd" id="winexe">.\envidia-0.1.0-windows-x86_64.exe</span></code></div><button type="button" class="copy-btn term-copy" data-copy="winexe" aria-label="Copy the command that runs the download">Copy</button></div>
+      <p>On Windows on Arm, use <code>envidia-0.1.0-windows-arm64.exe</code> instead. Or with Python and Git installed:</p>
+      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">&gt;</span> <span class="cmd" id="wincmd">py -m pip install git+https://github.com/MiguelCarino/Envidia
+py -m envidia</span></code></div><button type="button" class="copy-btn term-copy" data-copy="wincmd" aria-label="Copy the install and run commands">Copy</button></div>
+      <p class="small">Windows 10 or 11. It has only run on GitHub's virtual machines so far, which have no graphics card. Checksums: <a href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/SHA256SUMS-x86_64">x86_64</a>, <a href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/SHA256SUMS-arm64">arm64</a>.</p>
     </div>
   </dialog>
 
