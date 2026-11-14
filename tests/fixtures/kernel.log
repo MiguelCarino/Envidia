@@ -1,0 +1,10 @@
+NVRM: loading NVIDIA UNIX x86_64 Kernel Module  550.120
+NVRM: Xid (PCI:0000:01:00): 31, pid=4242, name=t-rex, Ch 00000008, intr 10000000. MMU Fault
+NVRM: Xid (PCI:0000:01:00): 79, pid='<unknown>', name=<unknown>, GPU has fallen off the bus.
+NVRM: GPU 0000:01:00.0: GPU has fallen off the bus.
+NVRM: Xid (PCI:0000:01:00): 79, pid='<unknown>', name=<unknown>, GPU has fallen off the bus.
+NVRM: Xid (PCI:0000:41:00): 63, pid='<unknown>', name=<unknown>, Row Remapper: New row marked for remapping
+amdgpu 0000:03:00.0: amdgpu: ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102
+amdgpu 0000:03:00.0: amdgpu: GPU reset begin!
+amdgpu 0000:03:00.0: amdgpu: GPU reset(2) succeeded!
+i915 0000:00:02.0: [drm] GPU HANG: ecode 9:1:85dffffb, in Xorg [1201]

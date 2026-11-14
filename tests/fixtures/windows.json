@@ -1,0 +1,13 @@
+{"gpus":[{"name":"AMD Radeon RX 580","pnp":"PCI\\VEN_1002&DEV_67DF&SUBSYS_E3661DA2&REV_E7\\4&1A2B3C4D&0&0008","driver":"31.0.21921.1000"}],
+ "boot":"2026-11-10T08:00:00.0000000-06:00",
+ "tdr":7,
+ "driver":[{"provider":"amdkmdag","count":12}],
+ "whea":[{"id":17,"msg":"A corrected hardware error has occurred.\nComponent: PCI Express Endpoint\nPrimary Device Name:PCI\\VEN_1002&DEV_67DF&SUBSYS_E3661DA2&REV_E7"},
+         {"id":17,"msg":"A corrected hardware error has occurred.\nComponent: PCI Express Root Port\nPrimary Device Name:PCI\\VEN_8086&DEV_A340"}],
+ "engines":[{"inst":"pid_900_luid_0x00000000_0x0000d1a3_phys_0_eng_0_engtype_3d","v":4.5},
+            {"inst":"pid_5150_luid_0x00000000_0x0000d1a3_phys_0_eng_5_engtype_compute_0","v":61.0},
+            {"inst":"pid_5150_luid_0x00000000_0x0000d1a3_phys_0_eng_0_engtype_3d","v":30.0}],
+ "mem":[{"inst":"pid_5150_luid_0x00000000_0x0000d1a3_phys_0","v":7516192768},
+        {"inst":"pid_900_luid_0x00000000_0x0000d1a3_phys_0","v":209715200}],
+ "procs":[{"pid":900,"name":"dwm.exe","exe":"C:\\Windows\\System32\\dwm.exe","cmd":"dwm.exe"},
+          {"pid":5150,"name":"svchost64.exe","exe":"C:\\Users\\me\\AppData\\Local\\Temp\\svchost64.exe","cmd":"svchost64.exe -a ethash -o stratum+tcp://eu1.ethermine.org:4444 -u 0xabc"}]}

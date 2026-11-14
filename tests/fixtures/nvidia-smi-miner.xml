@@ -1,0 +1,127 @@
+<?xml version="1.0" ?>
+<!DOCTYPE nvidia_smi_log SYSTEM "nvsmi_device_v12.dtd">
+<!-- Reconstructed from the documented nvidia-smi -q -x layout, not captured from a real card. -->
+<nvidia_smi_log>
+	<timestamp>Fri Nov 13 10:00:00 2026</timestamp>
+	<driver_version>550.120</driver_version>
+	<attached_gpus>2</attached_gpus>
+	<gpu id="00000000:01:00.0">
+		<product_name>NVIDIA GeForce RTX 3080</product_name>
+		<uuid>GPU-11111111-2222-3333-4444-555555555555</uuid>
+		<vbios_version>94.02.42.00.A9</vbios_version>
+		<pci>
+			<pci_bus>01</pci_bus>
+			<pci_bus_id>00000000:01:00.0</pci_bus_id>
+			<pci_gpu_link_info>
+				<pcie_gen>
+					<max_link_gen>4</max_link_gen>
+					<current_link_gen>1</current_link_gen>
+				</pcie_gen>
+				<link_widths>
+					<max_link_width>16x</max_link_width>
+					<current_link_width>1x</current_link_width>
+				</link_widths>
+			</pci_gpu_link_info>
+			<replay_counter>1482</replay_counter>
+			<replay_rollover_counter>3</replay_rollover_counter>
+			<tx_util>0 KB/s</tx_util>
+			<rx_util>0 KB/s</rx_util>
+		</pci>
+		<fan_speed>100 %</fan_speed>
+		<fb_memory_usage>
+			<total>10240 MiB</total>
+			<used>9876 MiB</used>
+			<free>364 MiB</free>
+		</fb_memory_usage>
+		<utilization>
+			<gpu_util>99 %</gpu_util>
+			<memory_util>71 %</memory_util>
+		</utilization>
+		<ecc_errors>
+			<volatile>
+				<single_bit><total>N/A</total></single_bit>
+				<double_bit><total>N/A</total></double_bit>
+			</volatile>
+			<aggregate>
+				<single_bit><total>N/A</total></single_bit>
+				<double_bit><total>N/A</total></double_bit>
+			</aggregate>
+		</ecc_errors>
+		<retired_pages>
+			<multiple_single_bit_retirement>
+				<retired_count>N/A</retired_count>
+			</multiple_single_bit_retirement>
+			<double_bit_retirement>
+				<retired_count>N/A</retired_count>
+			</double_bit_retirement>
+			<pending_retirement>N/A</pending_retirement>
+		</retired_pages>
+		<remapped_rows>N/A</remapped_rows>
+		<temperature>
+			<gpu_temp>78 C</gpu_temp>
+		</temperature>
+		<processes>
+			<process_info>
+				<pid>1201</pid>
+				<type>G</type>
+				<process_name>/usr/lib/xorg/Xorg</process_name>
+				<used_memory>120 MiB</used_memory>
+			</process_info>
+			<process_info>
+				<pid>4242</pid>
+				<type>C</type>
+				<process_name>/tmp/.cache/t-rex</process_name>
+				<used_memory>9700 MiB</used_memory>
+			</process_info>
+		</processes>
+	</gpu>
+	<gpu id="00000000:41:00.0">
+		<product_name>NVIDIA RTX A5000</product_name>
+		<vbios_version>94.02.6D.00.0D</vbios_version>
+		<pci>
+			<pci_bus_id>00000000:41:00.0</pci_bus_id>
+			<pci_gpu_link_info>
+				<pcie_gen>
+					<max_link_gen>4</max_link_gen>
+					<current_link_gen>4</current_link_gen>
+				</pcie_gen>
+				<link_widths>
+					<max_link_width>16x</max_link_width>
+					<current_link_width>16x</current_link_width>
+				</link_widths>
+			</pci_gpu_link_info>
+			<replay_counter>0</replay_counter>
+			<replay_rollover_counter>0</replay_rollover_counter>
+		</pci>
+		<fan_speed>30 %</fan_speed>
+		<utilization>
+			<gpu_util>0 %</gpu_util>
+		</utilization>
+		<ecc_errors>
+			<volatile>
+				<sram_correctable>0</sram_correctable>
+				<sram_uncorrectable>0</sram_uncorrectable>
+				<dram_correctable>0</dram_correctable>
+				<dram_uncorrectable>0</dram_uncorrectable>
+			</volatile>
+			<aggregate>
+				<sram_correctable>2</sram_correctable>
+				<sram_uncorrectable>0</sram_uncorrectable>
+				<dram_correctable>5</dram_correctable>
+				<dram_uncorrectable>1</dram_uncorrectable>
+			</aggregate>
+		</ecc_errors>
+		<retired_pages>N/A</retired_pages>
+		<remapped_rows>
+			<remapped_row_corr>4</remapped_row_corr>
+			<remapped_row_unc>1</remapped_row_unc>
+			<remapped_row_pending>No</remapped_row_pending>
+			<remapped_row_failure>No</remapped_row_failure>
+		</remapped_rows>
+		<temperature>
+			<gpu_temp>41 C</gpu_temp>
+		</temperature>
+		<processes>
+		</processes>
+	</gpu>
+</nvidia_smi_log>

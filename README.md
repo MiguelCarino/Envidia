@@ -1,0 +1,134 @@
+# Envidia
+
+Find out whether your GPU has been cheating on you, and how many times.
+
+It asks three questions, gathers what the machine will admit to, and gives you a
+verdict and a number. Under each accusation it prints what the signal really
+means, so the joke never costs you the diagnosis.
+
+```
+SUSPECT  NVIDIA GeForce RTX 3080  (link x1 gen 1, busy 99%, temp 78°C, fan 100%)
+
+1. Has it been passed around?  link drops, resets and re-negotiations
+   ✗ Disappeared on you 2 times (Xid 79)
+     NVIDIA driver error, across every boot still in the journal: GPU has fallen off the bus.
+   ! Made the motherboard repeat itself 1,482 times
+     PCIe replay counter: packets that arrived corrupted and were re-sent. A handful is
+     noise; a climbing number means a marginal link (riser, slot, seating, power).
+   ! Only giving you x1 of an x16 connection
+     x1 is what mining risers run at. ...
+
+2. Does it have a secret past?  wear, firmware and signs of a mining rig
+   · Says its VBIOS is 94.02.42.00.A9
+     Cannot be verified offline. Look the version up at https://www.techpowerup.com/vgabios/ ...
+
+3. Is it working behind your back?  who is using it right now
+   ✗ t-rex (pid 4242) is a known crypto miner
+     /tmp/.cache/t-rex — if you did not start this, kill it and find out how it got there.
+
+VERDICT  Caught in 4K. This is not a misunderstanding.
+         Cheated on you 1,490 times as of this check.
+         On the record: 1,702 times since 2026-10-02 (9 boots watched).
+```
+
+(That sample is rendered from the test fixtures, not from a real card.)
+
+The project site is [index.html](index.html) with its assets in `web/`, laid
+out like butter.carino.systems: Carino gold on black, plus pink. It is static,
+has no build step and fetches nothing; the fonts are local copies (SIL OFL,
+see [web/fonts/OFL.txt](web/fonts/OFL.txt)).
+
+Licensed under AGPL-3.0-or-later, see [COPYING](COPYING).
+
+## Run it
+
+No dependencies, Python 3.9+.
+
+```bash
+python3 -m pip install .
+```
+
+```bash
+envidia
+```
+
+Or without installing, from the repo root:
+
+```bash
+PYTHONPATH=src python3 -m envidia
+```
+
+| Option | What it does |
+| --- | --- |
+| `--stakeout SECONDS` | How long to watch who uses the GPU. Default 2. Try 60 and keep your hands off. |
+| `--inspect` | Adds a yes/no walk through the physical signs of a mining past. |
+| `--json` | Machine-readable output. |
+| `--no-ledger` / `--ledger PATH` | Skip, or relocate, the running tally. |
+| `--forgive` | Wipe the running tally. |
+
+Exit status is `0` faithful, `1` it's complicated, `2` caught, so it can sit in a
+cron job or a login script.
+
+## What it actually checks
+
+| Accusation | Real signal | Where it comes from |
+| --- | --- | --- |
+| Made the motherboard repeat itself | PCIe replay counter, AER correctable errors | `nvidia-smi -q -x`; Linux `/sys/bus/pci/devices/*/aer_dev_*` |
+| Renegotiated the relationship | Replay rollovers (link retrain) | `nvidia-smi -q -x` |
+| Walked out / dropped the conversation | PCIe fatal and non-fatal errors | Linux AER counters, for the card and every bridge above it |
+| Only giving you x*N* of an x16 | Link trained below what both ends support | sysfs link width on Linux, `nvidia-smi` on Windows |
+| Disappeared on you | NVIDIA Xid 79, "fallen off the bus" | Kernel log (`journalctl -k`, else `dmesg`) |
+| Had to be reset / revived | amdgpu resets, i915 hangs, Windows TDR event 4101, Apple `recoveryCount` | Kernel log; Windows System event log; macOS I/O Registry |
+| Carries retired pages / remapped rows | VRAM that has degraded, stored on the card itself | `nvidia-smi -q -x` (workstation and datacenter cards) |
+| Says its VBIOS is ... | Firmware version, for you to compare against stock | `nvidia-smi`; sysfs `vbios_version` for AMD |
+| Is a known crypto miner | Process name, or a mining-pool address on its command line | Whoever holds the GPU right now |
+| Running out of a temp directory | Executable in `/tmp`, `%TEMP%`, or deleted after launch | Same |
+| Busy while you were away | High utilisation with no keyboard or mouse input for 60s+ | macOS only, for now |
+
+Severity decides the verdict, the counts decide the number: `~` minor slips
+keep it "faithful", `!` suspicious findings make it "complicated", and a `✗`
+(a miner, a fatal link error, a card that fell off the bus) is "caught".
+
+### The running tally
+
+Most hardware counters reset when the machine reboots. The ledger keeps the
+highest value seen per boot and adds them up, so "how many times" grows across
+reboots instead of starting over, and re-running the check does not double
+count. It only knows about boots during which you ran the tool. It lives at
+`~/.local/state/envidia/ledger.json` (Linux),
+`~/Library/Application Support/envidia/ledger.json` (macOS) or
+`%LOCALAPPDATA%\envidia\ledger.json` (Windows). Nothing leaves the machine.
+
+## What it cannot tell you
+
+- **Mining leaves no flag.** Nothing in software proves a card was mined on.
+  Retired pages, a reflashed VBIOS and an x1 link are circumstantial; `--inspect`
+  asks about the physical evidence (oily thermal pads, heat-tinted PCB, swapped
+  fans) and records your answers the same way.
+- **VBIOS is reported, not verified.** The tool never goes online. Compare the
+  version against TechPowerUp's VGA BIOS collection yourself.
+- **A marginal PCIe link is not a history of owners.** Replays and AER errors
+  mean signal trouble today: a riser, a tired slot, bad seating, weak power.
+- **In-browser miners hide inside the browser process.** A browser pinning the
+  GPU is flagged as worth a look; the browser's own task manager names the tab.
+- **Unknown miners are unknown.** Detection is a name list plus command-line and
+  path heuristics. A renamed miner started without arguments from a normal path
+  shows up only as a busy process you do not recognise.
+
+## Platform status
+
+| Platform | What works | Tested on real hardware |
+| --- | --- | --- |
+| macOS, Apple silicon | Recoveries, restart reports, per-process GPU share, idle check | Yes (M2) |
+| Linux, NVIDIA | Replays, AER, link width, Xid log, ECC and row remaps, processes | No, fixtures only |
+| Linux, AMD / Intel | AER, link width, reset and hang log, VBIOS (AMD), DRM fdinfo processes | No, fixtures only |
+| Windows | TDR and driver events, WHEA PCIe errors, per-process GPU counters, `nvidia-smi` | No, fixtures only |
+
+The NVIDIA XML fixture is reconstructed from the documented layout. If a real
+card disagrees with it, `nvidia-smi -q -x` output in an issue is the fix.
+
+## Tests
+
+```bash
+PYTHONPATH=src python3 -m unittest discover -s tests
+```

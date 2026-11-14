@@ -1,0 +1,294 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Envidia — Did Your GPU Have an Affair?</title>
+  <meta name="description" content="Envidia goes through your graphics card's logs, counters and current company, then tells you whether it has been cheating on you, and how many times. Free software for Linux, Windows and macOS.">
+  <meta name="carino:line" content="Did your GPU have an affair? Find out.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Envidia">
+  <meta property="og:title" content="Envidia">
+  <meta property="og:description" content="Did your GPU have an affair? Find out: PCIe errors, driver resets, a mining past and cryptojackers, counted.">
+  <meta name="theme-color" content="#050505">
+  <link rel="icon" type="image/svg+xml" href="web/envidia.svg">
+  <link rel="stylesheet" href="web/fonts/carino-fonts.css">
+  <link rel="stylesheet" href="web/style.css">
+</head>
+<body>
+  <!-- One screen, laid out like butter.carino.systems: mark, headline, what it
+       does, the version, the platform buttons. No navbar on this page. -->
+  <header class="hero" role="main">
+    <div class="wrap">
+      <p class="cert-top"><span class="cert-badge" role="img" aria-label="AI Bloat Certified" title="AI Bloat Certified"><span class="cert-l"><svg class="cert-seal" viewBox="0 0 16 16" aria-hidden="true"><path class="cert-rosette" d="M8 0L9.71 1.62L12 1.07L12.67 3.33L14.93 4L14.38 6.29L16 8L14.38 9.71L14.93 12L12.67 12.67L12 14.93L9.71 14.38L8 16L6.29 14.38L4 14.93L3.33 12.67L1.07 12L1.62 9.71L0 8L1.62 6.29L1.07 4L3.33 3.33L4 1.07L6.29 1.62Z"/><path class="cert-check" d="M4.9 8.3L7 10.4L11.2 5.9"/></svg>AI Bloat</span><span class="cert-r">Certified</span></span></p>
+      <!-- The mark over the tally: the gold dots are boots, the pink ones between
+           them light up in turn, which is what Envidia counts across reboots.
+           Decorative (aria-hidden): the headline says it in words. -->
+      <div class="hero-mark" aria-hidden="true">
+        <img class="mark" src="web/envidia.svg" alt="" width="96" height="96" decoding="async">
+        <svg class="frames" viewBox="0 0 200 24">
+          <line class="rail" x1="4" y1="12" x2="196" y2="12"/>
+          <circle class="src" cx="10" cy="12" r="5"/>
+          <circle class="mid" cx="34" cy="12" r="3.4" style="--d: 0"/>
+          <circle class="mid" cx="58" cy="12" r="3.4" style="--d: 1"/>
+          <circle class="mid" cx="82" cy="12" r="3.4" style="--d: 2"/>
+          <circle class="src" cx="106" cy="12" r="5"/>
+          <circle class="mid" cx="130" cy="12" r="3.4" style="--d: 3"/>
+          <circle class="mid" cx="154" cy="12" r="3.4" style="--d: 4"/>
+          <circle class="mid" cx="178" cy="12" r="3.4" style="--d: 5"/>
+          <circle class="src" cx="200" cy="12" r="5"/>
+        </svg>
+      </div>
+      <p class="kicker">Envidia</p>
+      <h1><span>Did your GPU have an affair?</span><br><span class="pink">Find out.</span></h1>
+      <p class="lede"><strong>Envidia</strong> goes through your graphics card's logs, counters and current company, then tells you whether it cheated on you, and <em>how many times</em>.</p>
+      <ul class="situations">
+        <li>Has it been passed around? It counts the link drops, resets and renegotiations with your motherboard.</li>
+        <li>Does it have a secret past? Worn memory, the VBIOS, and the physical tells of a mining rig.</li>
+        <li>Is it working behind your back? Every process on it right now, and any crypto miner among them.</li>
+      </ul>
+
+      <p class="version" id="version">Version <strong>0.1.0</strong> · Linux · Windows · macOS · AGPL-3.0</p>
+
+      <!-- The hrefs are the no-JS path: the README's install section. With JS,
+           each button opens that system's two commands and what it checks there. -->
+      <div class="downloads" id="downloads">
+        <a class="dl-btn" data-platform="linux" href="https://github.com/MiguelCarino/Envidia#run-it"
+           aria-haspopup="dialog" aria-controls="linuxDialog">
+          <span class="rec">for your system</span><b>🐧 Linux</b><span class="fmt">NVIDIA · AMD · Intel</span></a>
+        <a class="dl-btn" data-platform="macos" href="https://github.com/MiguelCarino/Envidia#run-it"
+           aria-haspopup="dialog" aria-controls="macDialog">
+          <span class="rec">for your system</span><b> macOS</b><span class="fmt">Apple silicon</span></a>
+        <a class="dl-btn" data-platform="windows" href="https://github.com/MiguelCarino/Envidia#run-it"
+           aria-haspopup="dialog" aria-controls="windowsDialog">
+          <span class="rec">for your system</span><b>🪟 Windows</b><span class="fmt">10 / 11</span></a>
+      </div>
+
+      <p class="dl-manual"><button class="btn ghost" type="button" id="installBtn"
+         aria-haspopup="dialog" aria-controls="installDialog">⌨ Install in one command</button></p>
+      <p class="dl-all"><a href="https://github.com/MiguelCarino/Envidia">Source and README on GitHub →</a></p>
+      <p class="dl-note">Needs Python 3.9 or newer and Git, and nothing else: no dependencies, no sudo. Tried on real hardware on an Apple M2 only; Linux and Windows are tested against fixtures so far.</p>
+      <p class="info-chips">
+        <button class="chip hot" type="button" data-dialog="reportDialog" aria-haspopup="dialog" aria-controls="reportDialog">See a report</button>
+        <button class="chip" type="button" data-dialog="checksDialog" aria-haspopup="dialog" aria-controls="checksDialog">What it checks</button>
+        <button class="chip" type="button" data-dialog="limitsDialog" aria-haspopup="dialog" aria-controls="limitsDialog">What it cannot prove</button>
+      </p>
+      <!-- Literally true: fonts, styles and script are local files; nothing is fetched. -->
+      <p class="privacy">This page runs in your browser and sends nothing anywhere. Envidia itself never goes online either.</p>
+    </div>
+  </header>
+
+  <footer class="foot">
+    <span id="foot-version">Envidia 0.1.0</span> · AGPL-3.0-or-later ·
+    <a href="https://github.com/MiguelCarino/Envidia">Source</a> ·
+    <a href="https://carino.systems/">Carino Systems</a> ·
+    Not affiliated with NVIDIA, AMD, Intel or Apple
+  </footer>
+
+  <!-- The install sheet: a native <dialog> (focus trap, Escape, backdrop for free). -->
+  <dialog class="modal" id="installDialog" aria-labelledby="installTitle">
+    <div class="modal-head">
+      <h2 class="modal-title" id="installTitle">Install Envidia</h2>
+      <form method="dialog"><button class="modal-x" aria-label="Close">✕</button></form>
+    </div>
+    <div class="modal-body">
+      <p>One command, on any system with Python 3.9+, Git and pipx:</p>
+      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">$</span> <span class="cmd" id="cmd">pipx install git+https://github.com/MiguelCarino/Envidia</span></code></div><button type="button" class="copy-btn term-copy" data-copy="cmd" aria-label="Copy the install command">Copy</button></div>
+      <p>Then ask it:</p>
+      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">$</span> <span class="cmd" id="runcmd">envidia</span></code></div><button type="button" class="copy-btn term-copy" data-copy="runcmd" aria-label="Copy the run command">Copy</button></div>
+      <ul class="list">
+        <li><code>envidia --stakeout 60</code> watches who uses the GPU for a minute. Keep your hands off the keyboard.</li>
+        <li><code>envidia --inspect</code> adds a yes/no walk through the physical signs of a mining past, for a card you bought used.</li>
+        <li><code>envidia --json</code> prints the same findings for a script to read.</li>
+        <li><code>envidia --no-ledger</code> checks without adding to the record; <code>envidia --forgive</code> wipes the record.</li>
+      </ul>
+      <p class="small">No pipx? <code>python3 -m pip install --user git+https://github.com/MiguelCarino/Envidia</code> does the same. The exit status is <code>0</code> faithful, <code>1</code> it's complicated, <code>2</code> caught, so it can sit in a login script.</p>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="linuxDialog" aria-labelledby="linuxTitle">
+    <div class="modal-head">
+      <h2 class="modal-title" id="linuxTitle">Envidia for Linux</h2>
+      <form method="dialog"><button class="modal-x" aria-label="Close">✕</button></form>
+    </div>
+    <div class="modal-body">
+      <p><strong>1. Install it</strong> with pipx (your distribution packages it):</p>
+      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">$</span> <span class="cmd" id="linuxcmd">pipx install git+https://github.com/MiguelCarino/Envidia</span></code></div><button type="button" class="copy-btn term-copy" data-copy="linuxcmd" aria-label="Copy the install command">Copy</button></div>
+      <p><strong>2. Ask it:</strong> run <code>envidia</code>.</p>
+      <p>What it checks here:</p>
+      <ul class="list">
+        <li><strong>The PCIe link:</strong> replay counters, AER errors on the card and every bridge above it, and a link running below x16.</li>
+        <li><strong>The kernel log:</strong> NVIDIA Xid errors (79 is the card falling off the bus), amdgpu resets and i915 hangs.</li>
+        <li><strong>Its past:</strong> retired pages, remapped rows and lifetime ECC errors on NVIDIA workstation cards; the VBIOS version on NVIDIA and AMD.</li>
+        <li><strong>Its company:</strong> every process on the GPU, through <code>nvidia-smi</code> or DRM fdinfo.</li>
+      </ul>
+      <p class="small">Parts of the kernel log and other users' processes are only readable as root. NVIDIA cards need <code>nvidia-smi</code>, which comes with the driver. Not yet tried on a real Linux GPU: the code is tested against fixtures.</p>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="macDialog" aria-labelledby="macTitle">
+    <div class="modal-head">
+      <h2 class="modal-title" id="macTitle">Envidia for macOS</h2>
+      <form method="dialog"><button class="modal-x" aria-label="Close">✕</button></form>
+    </div>
+    <div class="modal-body">
+      <p><strong>1. Install it</strong> with pipx (<code>brew install pipx</code> if you don't have it):</p>
+      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">$</span> <span class="cmd" id="maccmd">pipx install git+https://github.com/MiguelCarino/Envidia</span></code></div><button type="button" class="copy-btn term-copy" data-copy="maccmd" aria-label="Copy the install command">Copy</button></div>
+      <p><strong>2. Ask it:</strong> run <code>envidia</code> in Terminal.</p>
+      <p>What it checks here:</p>
+      <ul class="list">
+        <li><strong>Recoveries:</strong> how many times the driver had to reset the GPU this boot, and the GPU restart reports macOS has filed.</li>
+        <li><strong>Its company:</strong> every process holding the GPU and each one's share of it, with no sudo.</li>
+        <li><strong>Behind your back:</strong> a busy GPU while the keyboard and mouse have been idle for a minute or more.</li>
+      </ul>
+      <p class="small">On Apple silicon the GPU is part of the chip, so it has no VBIOS and no mining past to find. Tried on an Apple M2.</p>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="windowsDialog" aria-labelledby="windowsTitle">
+    <div class="modal-head">
+      <h2 class="modal-title" id="windowsTitle">Envidia for Windows</h2>
+      <form method="dialog"><button class="modal-x" aria-label="Close">✕</button></form>
+    </div>
+    <div class="modal-body">
+      <p><strong>1. Install it</strong> in PowerShell or a Command Prompt (Python and Git from winget or their own installers):</p>
+      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">&gt;</span> <span class="cmd" id="wincmd">py -m pip install git+https://github.com/MiguelCarino/Envidia</span></code></div><button type="button" class="copy-btn term-copy" data-copy="wincmd" aria-label="Copy the install command">Copy</button></div>
+      <p><strong>2. Ask it:</strong></p>
+      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">&gt;</span> <span class="cmd" id="winrun">py -m envidia</span></code></div><button type="button" class="copy-btn term-copy" data-copy="winrun" aria-label="Copy the run command">Copy</button></div>
+      <p>What it checks here:</p>
+      <ul class="list">
+        <li><strong>Driver resets:</strong> every time Windows had to restart the display driver (event 4101), and the errors the GPU driver logged.</li>
+        <li><strong>The PCIe link:</strong> WHEA hardware errors that name your card, and the replay counters on NVIDIA.</li>
+        <li><strong>Its company:</strong> every process on the GPU, from the same counters Task Manager reads.</li>
+      </ul>
+      <p class="small">Windows 10 or 11. Not yet tried on a Windows PC: the code is tested against fixtures.</p>
+    </div>
+  </dialog>
+
+  <!-- The sample report. The segmented control picks the suspect; app.js shows
+       that one's panel. Without JS the first one shows. -->
+  <dialog class="modal" id="reportDialog" aria-labelledby="reportTitle">
+    <div class="modal-head">
+      <h2 class="modal-title" id="reportTitle">See a report</h2>
+      <form method="dialog"><button class="modal-x" aria-label="Close">✕</button></form>
+    </div>
+    <div class="modal-body">
+      <div class="seg" id="suspects" role="radiogroup" aria-label="Suspect">
+        <button type="button" role="radio" data-report="r-caught" aria-checked="true">The riser-rig 3080</button>
+        <button type="button" role="radio" data-report="r-complicated" aria-checked="false">The moody Radeon</button>
+        <button type="button" role="radio" data-report="r-faithful" aria-checked="false">The loyal M2</button>
+      </div>
+
+      <div class="report" id="r-caught">
+        <p><span class="dim">$</span> envidia</p>
+        <p><span class="dim">SUSPECT</span> NVIDIA GeForce RTX 3080 <span class="dim">(link x1 gen 1, busy 99%, temp 78°C, fan 100%)</span></p>
+        <p class="q">1. Has it been passed around? <span class="dim">link drops, resets and re-negotiations</span></p>
+        <ul>
+          <li class="caught">Disappeared on you 2 times (Xid 79)<span>NVIDIA driver error, across every boot still in the journal: GPU has fallen off the bus.</span></li>
+          <li class="sus">Made the motherboard repeat itself 1,482 times<span>PCIe replay counter: packets that arrived corrupted and were re-sent. A handful is noise; a climbing number means a marginal link (riser, slot, seating, power).</span></li>
+          <li class="sus">Renegotiated the relationship 3 times<span>Replay rollovers: the same packet failed repeatedly and the link had to retrain.</span></li>
+          <li class="sus">Only giving you x1 of an x16 connection<span>x1 is what mining risers run at. The PCIe link trained below what the card and slot support.</span></li>
+          <li class="minor">Made 1 scene (Xid 31)<span>GPU memory page fault (usually an application bug).</span></li>
+        </ul>
+        <p class="q">2. Does it have a secret past? <span class="dim">wear, firmware and signs of a mining rig</span></p>
+        <ul>
+          <li class="info">Says its VBIOS is 94.02.42.00.A9<span>Cannot be verified offline. A version not listed for your exact card suggests a reflash, which miners do to change memory timings and power limits.</span></li>
+        </ul>
+        <p class="q">3. Is it working behind your back? <span class="dim">who is using it right now</span></p>
+        <ul>
+          <li class="caught">t-rex (pid 4242) is a known crypto miner<span>/tmp/.cache/t-rex — if you did not start this, kill it and find out how it got there.</span></li>
+          <li class="info">Seeing 2 processes right now (2 actually busy)<span>Busiest over 2s: t-rex (98%, 9700 MiB), Xorg (1%, 120 MiB).</span></li>
+        </ul>
+        <p class="verdict caught"><span class="dim">VERDICT</span><strong>Caught in 4K.</strong>This is not a misunderstanding.</p>
+        <p class="count">Cheated on you <b>1,490 times</b> as of this check.</p>
+        <p class="dim">On the record: 1,702 times since 2026-10-02 (9 boots watched).</p>
+      </div>
+
+      <div class="report" id="r-complicated" hidden>
+        <p><span class="dim">$</span> envidia</p>
+        <p><span class="dim">SUSPECT</span> AMD Radeon RX 6800 XT <span class="dim">(speed 16.0 GT/s PCIe, busy 6%)</span></p>
+        <p class="q">1. Has it been passed around? <span class="dim">link drops, resets and re-negotiations</span></p>
+        <ul>
+          <li class="sus">Had to be reset by the driver 2 times<span>amdgpu logged a GPU reset after a hang, across every boot still in the journal.</span></li>
+          <li class="minor">Had 14 awkward moments with the motherboard<span>PCIe correctable errors this boot (RxErr 3, BadTLP 9, BadDLLP 2). Recovered automatically; a climbing count means a marginal link.</span></li>
+          <li class="minor">Only giving you x8 of an x16 connection<span>Wrong slot, lanes shared with an M.2 drive, a riser cable, or dirty or damaged contacts.</span></li>
+          <li class="minor">Stopped answering the driver 2 times<span>amdgpu ring timeouts, each usually followed by a reset.</span></li>
+        </ul>
+        <p class="q">2. Does it have a secret past? <span class="dim">wear, firmware and signs of a mining rig</span></p>
+        <ul>
+          <li class="info">Says its VBIOS is 113-D4120500-101<span>Cannot be verified offline. Compare against the stock versions for your exact card; a mismatch suggests a reflash.</span></li>
+        </ul>
+        <p class="q">3. Is it working behind your back? <span class="dim">who is using it right now</span></p>
+        <ul>
+          <li class="info">Seeing 3 processes right now (2 actually busy)<span>Busiest over 2s: gnome-shell (4%), firefox (2%). Being used is not cheating.</span></li>
+        </ul>
+        <p class="verdict sus"><span class="dim">VERDICT</span><strong>It's complicated.</strong>There are things here that deserve a conversation.</p>
+        <p class="count">Cheated on you <b>19 times</b> as of this check.</p>
+        <p class="dim">On the record: 42 times since 2026-09-18 (6 boots watched).</p>
+      </div>
+
+      <div class="report" id="r-faithful" hidden>
+        <p><span class="dim">$</span> envidia</p>
+        <p><span class="dim">SUSPECT</span> Apple M2 <span class="dim">(cores 8, busy 42%)</span></p>
+        <p class="q">1. Has it been passed around? <span class="dim">link drops, resets and re-negotiations</span></p>
+        <ul>
+          <li class="clean">No GPU recoveries this boot<span>The driver has not had to reset the GPU since startup.</span></li>
+        </ul>
+        <p class="q">2. Does it have a secret past? <span class="dim">wear, firmware and signs of a mining rig</span></p>
+        <ul>
+          <li class="clean">Built into the chip: it has only ever been with this Mac<span>An integrated GPU has no VBIOS to reflash and cannot have been pulled from a mining rig. Its history is the Mac's history.</span></li>
+        </ul>
+        <p class="q">3. Is it working behind your back? <span class="dim">who is using it right now</span></p>
+        <ul>
+          <li class="info">Seeing 65 processes right now (3 actually busy)<span>Busiest over 2s: WindowServer (35%), Safari (4%), Music (2%). Being used is not cheating; anything you do not recognise in this list is worth a look.</span></li>
+        </ul>
+        <p class="verdict clean"><span class="dim">VERDICT</span><strong>Faithful.</strong>Nothing on it. Go apologise for checking its logs.</p>
+        <p class="count">Cheated on you <b>0 times</b> as of this check.</p>
+      </div>
+
+      <p class="small">The M2 report follows a real run. The other two are rendered from the project's test fixtures, not from real cards.</p>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="checksDialog" aria-labelledby="checksTitle">
+    <div class="modal-head">
+      <h2 class="modal-title" id="checksTitle">What it checks</h2>
+      <form method="dialog"><button class="modal-x" aria-label="Close">✕</button></form>
+    </div>
+    <div class="modal-body">
+      <p>The accusation is the headline. What the signal really means is printed under each one, so you can act on it.</p>
+      <ul class="list">
+        <li><strong>Made the motherboard repeat itself:</strong> PCIe packets arrived corrupted and were re-sent. A marginal link: riser, slot, seating or power.</li>
+        <li><strong>Renegotiated the relationship:</strong> the same packet failed repeatedly and the link had to retrain.</li>
+        <li><strong>Only giving you x1 of an x16:</strong> the link trained below what card and slot support. x1 is what mining risers run at.</li>
+        <li><strong>Disappeared on you:</strong> the card fell off the bus and the driver lost it (NVIDIA Xid 79).</li>
+        <li><strong>Had to be revived:</strong> the driver hung and the system reset it.</li>
+        <li><strong>Carries retired pages:</strong> video memory that has degraded, recorded on the card itself, so it survives reboots and new owners.</li>
+        <li><strong>Is a known crypto miner:</strong> a process on the GPU matches a miner's name, or was started with a mining-pool address.</li>
+        <li><strong>Busy while you were away:</strong> high load with no keyboard or mouse input for a minute or more (macOS only, for now).</li>
+      </ul>
+      <p><strong>It keeps count.</strong> Most hardware counters reset when you reboot. Envidia keeps a local record of the highest value seen in each boot and adds them up, so the number grows across reboots and running it twice never counts the same incident twice.</p>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="limitsDialog" aria-labelledby="limitsTitle">
+    <div class="modal-head">
+      <h2 class="modal-title" id="limitsTitle">What it cannot prove</h2>
+      <form method="dialog"><button class="modal-x" aria-label="Close">✕</button></form>
+    </div>
+    <div class="modal-body">
+      <ul class="list">
+        <li><strong>Mining leaves no flag.</strong> Nothing in software proves a card was mined on. Worn memory, an odd VBIOS and an x1 link are circumstantial, and so are your answers to <code>--inspect</code>.</li>
+        <li><strong>A bad link is not a list of exes.</strong> Replays and PCIe errors mean signal trouble today, not a history of previous owners.</li>
+        <li><strong>The VBIOS is reported, not verified.</strong> Envidia never goes online. Compare the version against <a href="https://www.techpowerup.com/vgabios/">TechPowerUp's VGA BIOS collection</a> yourself.</li>
+        <li><strong>Browser miners hide inside the browser.</strong> A browser pinning the GPU gets flagged as worth a look; the browser's own task manager names the tab.</li>
+        <li><strong>An unknown miner is unknown.</strong> Detection is a name list plus command-line and path checks. A renamed miner in a normal folder shows up only as a busy process you do not recognise.</li>
+      </ul>
+      <p class="small"><i>Envidia</i> is Spanish for envy. It is an independent project, not affiliated with or endorsed by NVIDIA, AMD, Intel or Apple.</p>
+    </div>
+  </dialog>
+
+  <script src="web/app.js"></script>
+</body>
+</html>

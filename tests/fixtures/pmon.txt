@@ -1,0 +1,5 @@
+# gpu        pid  type    sm   mem   enc   dec   command
+# Idx          #   C/G     %     %     %     %   name
+    0       1201     G     1     0     -     -   Xorg
+    0       4242     C    98    71     -     -   t-rex
+    1          -     -     -     -     -     -   -
