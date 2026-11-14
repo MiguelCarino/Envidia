@@ -31,7 +31,7 @@ jobs:
         include:
           # 22.04 for its glibc 2.35: the executable runs on anything that new or newer
           - { name: Linux arm64,   runner: ubuntu-22.04-arm, target: linux-arm64,   exe: envidia }
-          - { name: macOS arm64,   runner: macos-14,         target: macos-arm64,   exe: envidia }
+          - { name: macOS arm64,   runner: macos-latest,     target: macos-arm64,   exe: envidia }
           - { name: Windows arm64, runner: windows-11-arm,   target: windows-arm64, exe: envidia.exe }
     defaults:
       run:
