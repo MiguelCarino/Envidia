@@ -1,0 +1,144 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Envidia for ARM: one standalone executable per system, so nobody needs Python
+# or Git to ask the question. Each is built natively on GitHub's own arm64
+# machines (PyInstaller cannot cross-build), run once there, and attached to a
+# DRAFT release for the version in pyproject.toml. Nothing is published: a
+# person reads the draft and presses Publish.
+#
+# Run it by hand (workflow_dispatch). The runners have no real GPU, so the run
+# proves the executable starts and reports, not that it reads a card correctly.
+
+name: ARM builds
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arm-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 22.04 for its glibc 2.35: the executable runs on anything that new or newer
+          - { name: Linux arm64,   runner: ubuntu-22.04-arm, target: linux-arm64,   exe: envidia }
+          - { name: macOS arm64,   runner: macos-14,         target: macos-arm64,   exe: envidia }
+          - { name: Windows arm64, runner: windows-11-arm,   target: windows-arm64, exe: envidia.exe }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+
+      - name: This is an arm64 Python
+        run: |
+          python -c "import platform, sys; m = platform.machine().lower(); print(sys.version, m); sys.exit(m not in ('arm64', 'aarch64'))"
+
+      - name: Unit tests
+        run: PYTHONPATH=src python -m unittest discover -s tests
+
+      - name: Version
+        id: version
+        run: |
+          python -c "import tomllib; print('version=' + tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])" >> "$GITHUB_OUTPUT"
+
+      - name: Build the executable
+        run: |
+          python -m pip install --disable-pip-version-check -q --require-hashes --only-binary=:all: \
+            -r packaging/build-requirements.txt
+          python -m PyInstaller --onefile --name envidia --paths src packaging/entry.py
+
+      # Exit status 0, 1 and 2 are all verdicts; anything else is a crash.
+      - name: Run it once
+        run: |
+          dist/${{ matrix.exe }} --version
+          code=0
+          dist/${{ matrix.exe }} --no-ledger --stakeout 1 --json > report.json || code=$?
+          cat report.json
+          test "$code" -le 2
+          python -c "import json; d = json.load(open('report.json')); print('verdict:', d['verdict'])"
+          # the report for people, piped, which is where a non-UTF-8 console would bite
+          dist/${{ matrix.exe }} --no-ledger --no-color --stakeout 1 | tail -n 4 || test "${PIPESTATUS[0]}" -le 2
+
+      - name: Name it
+        id: name
+        run: |
+          out="envidia-${{ steps.version.outputs.version }}-${{ matrix.target }}"
+          case "${{ matrix.exe }}" in *.exe) out="$out.exe" ;; esac
+          mv "dist/${{ matrix.exe }}" "$out"
+          echo "file=$out" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.name.outputs.file }}
+          path: ${{ steps.name.outputs.file }}
+          if-no-files-found: error
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+  draft:
+    name: Draft release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # to create the draft and attach files to it
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: out
+        run: |
+          sha256sum envidia-* > SHA256SUMS-arm64
+          cat SHA256SUMS-arm64
+
+      - name: Attach to the draft, creating it if there is none
+        working-directory: out
+        run: |
+          if state=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null); then
+            # never touch a release someone has already published
+            test "$state" = "true" || { echo "::error::$TAG is already published; bump the version in pyproject.toml"; exit 1; }
+            gh release upload "$TAG" envidia-* SHA256SUMS-arm64 --clobber
+          else
+            cat > notes.md <<EOF
+          Standalone executables for arm64: no Python, no Git, nothing to install.
+
+          | System | File |
+          | --- | --- |
+          | Linux arm64 (glibc 2.35 or newer) | \`envidia-${TAG#v}-linux-arm64\` |
+          | macOS, Apple silicon | \`envidia-${TAG#v}-macos-arm64\` |
+          | Windows 11 on Arm | \`envidia-${TAG#v}-windows-arm64.exe\` |
+
+          **Linux and macOS:** \`chmod +x\` the file, then run it. On a Mac, clear the download mark first, since the file is signed ad hoc and not notarised: \`xattr -d com.apple.quarantine envidia-${TAG#v}-macos-arm64\`.
+
+          **Windows:** run it from PowerShell or a Command Prompt. It is not code-signed, so SmartScreen may warn: choose *More info* ▸ *Run anyway*.
+
+          Check the files against \`SHA256SUMS-arm64\`.
+
+          Experimental. The executables were built and started on GitHub's arm64 machines, which have no real GPU. Only the macOS collector has been tried on real hardware (an Apple M2).
+          EOF
+            gh release create "$TAG" envidia-* SHA256SUMS-arm64 --draft --target "$GITHUB_SHA" \
+              --title "Envidia ${TAG#v}" --notes-file notes.md
+          fi
+          gh release view "$TAG" --json url,isDraft,assets --jq '{url, isDraft, assets: [.assets[].name]}'

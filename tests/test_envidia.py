@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import os
 import plistlib
 import tempfile
 import unittest
@@ -125,6 +126,7 @@ class Linux(unittest.TestCase):
         for d in (port, gpu, igpu, nic):
             (bus / d.name).symlink_to(d)
 
+    @unittest.skipIf(os.name == "nt", "sysfs device names contain colons, which Windows paths cannot")
     def test_sysfs_walk_and_findings(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.make_sysfs(Path(tmp), gpu_cor="TOTAL_ERR_COR 6")
@@ -145,6 +147,7 @@ class Linux(unittest.TestCase):
         self.assertEqual(f["link-width:0000:01:00.0"].severity, MINOR)
         self.assertIn("113-D0003400_100", f["vbios"].title)
 
+    @unittest.skipIf(os.name == "nt", "sysfs device names contain colons, which Windows paths cannot")
     def test_full_width_link_is_not_flagged(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.make_sysfs(Path(tmp), gpu_width="16")

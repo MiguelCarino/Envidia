@@ -73,6 +73,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--version", action="version", version=f"envidia {__version__}")
     args = ap.parse_args(argv)
 
+    # A piped Windows console is not UTF-8; lose a check mark rather than crash on it.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
     ledger_path = args.ledger or ledger.default_path()
     if args.forgive:
         print("Forgiven. The record is clean." if ledger.forgive(ledger_path) else "There was nothing on record.")
