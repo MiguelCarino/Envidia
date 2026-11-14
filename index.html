@@ -59,16 +59,16 @@
           <span class="rec">for your system</span><b>🐧 Linux</b><span class="fmt">NVIDIA · AMD · Intel</span></a>
         <a class="dl-btn" data-platform="macos" href="https://github.com/MiguelCarino/Envidia#run-it"
            aria-haspopup="dialog" aria-controls="macDialog">
-          <span class="rec">for your system</span><b> macOS</b><span class="fmt">Apple silicon</span></a>
+          <span class="rec">for your system</span><b> macOS</b><span class="fmt">Apple silicon · Intel</span></a>
         <a class="dl-btn" data-platform="windows" href="https://github.com/MiguelCarino/Envidia#run-it"
            aria-haspopup="dialog" aria-controls="windowsDialog">
           <span class="rec">for your system</span><b>🪟 Windows</b><span class="fmt">10 / 11</span></a>
       </div>
 
       <p class="dl-manual"><button class="btn ghost" type="button" id="installBtn"
-         aria-haspopup="dialog" aria-controls="installDialog">⌨ Install in one command</button></p>
+         aria-haspopup="dialog" aria-controls="installDialog">⌨ Or install with Python</button></p>
       <p class="dl-all"><a href="https://github.com/MiguelCarino/Envidia">Source and README on GitHub →</a></p>
-      <p class="dl-note">Needs Python 3.9 or newer and Git, and nothing else: no dependencies, no sudo. Tried on real hardware on an Apple M2 only; Linux and Windows are tested against fixtures so far.</p>
+      <p class="dl-note">One file to download and run: no Python, nothing to install, no sudo. For x86_64 and arm64. Tried on real hardware on an Apple M2 and an NVIDIA RTX 4090 on Linux; Windows is tested against fixtures so far.</p>
       <p class="info-chips">
         <button class="chip hot" type="button" data-dialog="reportDialog" aria-haspopup="dialog" aria-controls="reportDialog">See a report</button>
         <button class="chip" type="button" data-dialog="checksDialog" aria-haspopup="dialog" aria-controls="checksDialog">What it checks</button>
@@ -89,11 +89,11 @@
   <!-- The install sheet: a native <dialog> (focus trap, Escape, backdrop for free). -->
   <dialog class="modal" id="installDialog" aria-labelledby="installTitle">
     <div class="modal-head">
-      <h2 class="modal-title" id="installTitle">Install Envidia</h2>
+      <h2 class="modal-title" id="installTitle">Install with Python</h2>
       <form method="dialog"><button class="modal-x" aria-label="Close">✕</button></form>
     </div>
     <div class="modal-body">
-      <p>One command, on any system with Python 3.9+, Git and pipx:</p>
+      <p>Instead of a download: one command, on any system with Python 3.9+, Git and pipx. This is the way to get the latest code.</p>
       <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">$</span> <span class="cmd" id="cmd">pipx install git+https://github.com/MiguelCarino/Envidia</span></code></div><button type="button" class="copy-btn term-copy" data-copy="cmd" aria-label="Copy the install command">Copy</button></div>
       <p>Then ask it:</p>
       <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">$</span> <span class="cmd" id="runcmd">envidia</span></code></div><button type="button" class="copy-btn term-copy" data-copy="runcmd" aria-label="Copy the run command">Copy</button></div>
@@ -113,9 +113,14 @@
       <form method="dialog"><button class="modal-x" aria-label="Close">✕</button></form>
     </div>
     <div class="modal-body">
-      <p><strong>1. Install it</strong> with pipx (your distribution packages it):</p>
-      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">$</span> <span class="cmd" id="linuxcmd">pipx install git+https://github.com/MiguelCarino/Envidia</span></code></div><button type="button" class="copy-btn term-copy" data-copy="linuxcmd" aria-label="Copy the install command">Copy</button></div>
-      <p><strong>2. Ask it:</strong> run <code>envidia</code>.</p>
+      <p><strong>1. Download it</strong>, one file (most PCs are x86_64):</p>
+      <p class="dl-files">
+        <a class="btn ghost" href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/envidia-0.1.0-linux-x86_64" download>x86_64</a>
+        <a class="btn ghost" href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/envidia-0.1.0-linux-arm64" download>arm64</a>
+      </p>
+      <p><strong>2. Ask it</strong>, in the folder you saved it to:</p>
+      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">$</span> <span class="cmd" id="linuxrun">chmod +x envidia-0.1.0-linux-x86_64 &amp;&amp; ./envidia-0.1.0-linux-x86_64</span></code></div><button type="button" class="copy-btn term-copy" data-copy="linuxrun" aria-label="Copy the run command">Copy</button></div>
+      <p class="small">On arm64, use <code>envidia-0.1.0-linux-arm64</code> instead. Needs glibc 2.35 or newer (Ubuntu 22.04, Fedora 36, Debian 12 and later). Or with Python: <code>pipx install git+https://github.com/MiguelCarino/Envidia</code>, then <code>envidia</code>.</p>
       <p>What it checks here:</p>
       <ul class="list">
         <li><strong>The PCIe link:</strong> replay counters, AER errors on the card and every bridge above it, and a link running below x16.</li>
@@ -123,7 +128,7 @@
         <li><strong>Its past:</strong> retired pages, remapped rows and lifetime ECC errors on NVIDIA workstation cards; the VBIOS version on NVIDIA and AMD.</li>
         <li><strong>Its company:</strong> every process on the GPU, through <code>nvidia-smi</code> or DRM fdinfo.</li>
       </ul>
-      <p class="small">Parts of the kernel log and other users' processes are only readable as root. NVIDIA cards need <code>nvidia-smi</code>, which comes with the driver. Not yet tried on a real Linux GPU: the code is tested against fixtures.</p>
+      <p class="small">Parts of the kernel log and other users' processes are only readable as root. NVIDIA cards need <code>nvidia-smi</code>, which comes with the driver. Tried on an NVIDIA RTX 4090; AMD and Intel are tested against fixtures so far.</p>
     </div>
   </dialog>
 
@@ -133,16 +138,21 @@
       <form method="dialog"><button class="modal-x" aria-label="Close">✕</button></form>
     </div>
     <div class="modal-body">
-      <p><strong>1. Install it</strong> with pipx (<code>brew install pipx</code> if you don't have it):</p>
-      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">$</span> <span class="cmd" id="maccmd">pipx install git+https://github.com/MiguelCarino/Envidia</span></code></div><button type="button" class="copy-btn term-copy" data-copy="maccmd" aria-label="Copy the install command">Copy</button></div>
-      <p><strong>2. Ask it:</strong> run <code>envidia</code> in Terminal.</p>
+      <p><strong>1. Download it</strong>, one file (Apple menu ▸ About This Mac says which chip you have):</p>
+      <p class="dl-files">
+        <a class="btn ghost" href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/envidia-0.1.0-macos-arm64" download>Apple silicon</a>
+        <a class="btn ghost" href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/envidia-0.1.0-macos-x86_64" download>Intel</a>
+      </p>
+      <p><strong>2. Ask it</strong> in Terminal, in your Downloads folder:</p>
+      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">$</span> <span class="cmd" id="macrun">xattr -d com.apple.quarantine envidia-0.1.0-macos-arm64; chmod +x envidia-0.1.0-macos-arm64 &amp;&amp; ./envidia-0.1.0-macos-arm64</span></code></div><button type="button" class="copy-btn term-copy" data-copy="macrun" aria-label="Copy the run command">Copy</button></div>
+      <p class="small">On an Intel Mac, use <code>envidia-0.1.0-macos-x86_64</code> instead. The <code>xattr</code> step clears the download mark: the file is signed ad hoc, not notarised. Or with Python: <code>pipx install git+https://github.com/MiguelCarino/Envidia</code> (<code>brew install pipx</code> first), then <code>envidia</code>.</p>
       <p>What it checks here:</p>
       <ul class="list">
         <li><strong>Recoveries:</strong> how many times the driver had to reset the GPU this boot, and the GPU restart reports macOS has filed.</li>
         <li><strong>Its company:</strong> every process holding the GPU and each one's share of it, with no sudo.</li>
         <li><strong>Behind your back:</strong> a busy GPU while the keyboard and mouse have been idle for a minute or more.</li>
       </ul>
-      <p class="small">On Apple silicon the GPU is part of the chip, so it has no VBIOS and no mining past to find. Tried on an Apple M2.</p>
+      <p class="small">On Apple silicon the GPU is part of the chip, so it has no VBIOS and no mining past to find. Tried on an Apple M2; the Intel build has only been started on GitHub's machines.</p>
     </div>
   </dialog>
 
@@ -152,10 +162,14 @@
       <form method="dialog"><button class="modal-x" aria-label="Close">✕</button></form>
     </div>
     <div class="modal-body">
-      <p><strong>1. Install it</strong> in PowerShell or a Command Prompt (Python and Git from winget or their own installers):</p>
-      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">&gt;</span> <span class="cmd" id="wincmd">py -m pip install git+https://github.com/MiguelCarino/Envidia</span></code></div><button type="button" class="copy-btn term-copy" data-copy="wincmd" aria-label="Copy the install command">Copy</button></div>
-      <p><strong>2. Ask it:</strong></p>
-      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">&gt;</span> <span class="cmd" id="winrun">py -m envidia</span></code></div><button type="button" class="copy-btn term-copy" data-copy="winrun" aria-label="Copy the run command">Copy</button></div>
+      <p><strong>1. Download it</strong>, one file (most PCs are x64; Settings ▸ System ▸ About says which):</p>
+      <p class="dl-files">
+        <a class="btn ghost" href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/envidia-0.1.0-windows-x86_64.exe" download>x64</a>
+        <a class="btn ghost" href="https://github.com/MiguelCarino/Envidia/releases/download/v0.1.0/envidia-0.1.0-windows-arm64.exe" download>Arm</a>
+      </p>
+      <p><strong>2. Ask it</strong> in PowerShell, in your Downloads folder:</p>
+      <div class="terminal-wrapper"><div class="terminal"><code><span class="prompt">&gt;</span> <span class="cmd" id="winrun">.\envidia-0.1.0-windows-x86_64.exe</span></code></div><button type="button" class="copy-btn term-copy" data-copy="winrun" aria-label="Copy the run command">Copy</button></div>
+      <p class="small">On Windows on Arm, use <code>envidia-0.1.0-windows-arm64.exe</code> instead. It is not code-signed, so SmartScreen may warn: choose <em>More info</em> ▸ <em>Run anyway</em>. Or with Python and Git: <code>py -m pip install git+https://github.com/MiguelCarino/Envidia</code>, then <code>py -m envidia</code>.</p>
       <p>What it checks here:</p>
       <ul class="list">
         <li><strong>Driver resets:</strong> every time Windows had to restart the display driver (event 4101), and the errors the GPU driver logged.</li>

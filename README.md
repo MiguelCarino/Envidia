@@ -42,6 +42,28 @@ Licensed under AGPL-3.0-or-later, see [COPYING](COPYING).
 
 ## Run it
 
+### Download
+
+Each [release](https://github.com/MiguelCarino/Envidia/releases/latest) has one standalone file per system, with no Python and
+nothing to install:
+
+| System | File |
+| --- | --- |
+| Linux x86_64 / arm64 (glibc 2.35 or newer) | `envidia-0.1.0-linux-x86_64`, `envidia-0.1.0-linux-arm64` |
+| macOS, Intel / Apple silicon | `envidia-0.1.0-macos-x86_64`, `envidia-0.1.0-macos-arm64` |
+| Windows x64 / Arm | `envidia-0.1.0-windows-x86_64.exe`, `envidia-0.1.0-windows-arm64.exe` |
+
+```bash
+chmod +x envidia-0.1.0-linux-x86_64 && ./envidia-0.1.0-linux-x86_64
+```
+
+On a Mac, run `xattr -d com.apple.quarantine` on the file first (it is signed ad
+hoc, not notarised). On Windows, run the `.exe` from PowerShell; it is not
+code-signed, so SmartScreen may warn. Check the files against `SHA256SUMS-x86_64`
+and `SHA256SUMS-arm64`.
+
+### From source
+
 No dependencies, Python 3.9+.
 
 ```bash
@@ -120,12 +142,38 @@ count. It only knows about boots during which you ran the tool. It lives at
 | Platform | What works | Tested on real hardware |
 | --- | --- | --- |
 | macOS, Apple silicon | Recoveries, restart reports, per-process GPU share, idle check | Yes (M2) |
-| Linux, NVIDIA | Replays, AER, link width, Xid log, ECC and row remaps, processes | No, fixtures only |
+| Linux, NVIDIA | Replays, AER, link width, Xid log, ECC and row remaps, processes | Yes (RTX 4090, Fedora) |
 | Linux, AMD / Intel | AER, link width, reset and hang log, VBIOS (AMD), DRM fdinfo processes | No, fixtures only |
 | Windows | TDR and driver events, WHEA PCIe errors, per-process GPU counters, `nvidia-smi` | No, fixtures only |
 
 The NVIDIA XML fixture is reconstructed from the documented layout. If a real
 card disagrees with it, `nvidia-smi -q -x` output in an issue is the fix.
+
+## Building the executables
+
+`.github/workflows/arm.yml` and `.github/workflows/x86.yml`, run by hand, build
+the arm64 and x86_64 files natively on GitHub's machines with PyInstaller, start
+each one once and attach them to the release for the version in `pyproject.toml`
+(a draft if there is none yet). To try a release file on your own machine:
+
+```bash
+gh release download v0.1.0 -p 'envidia-0.1.0-linux-x86_64' -p 'SHA256SUMS-x86_64'
+sha256sum -c --ignore-missing SHA256SUMS-x86_64
+chmod +x envidia-0.1.0-linux-x86_64
+./envidia-0.1.0-linux-x86_64 --no-ledger --stakeout 2; echo "exit $?"
+```
+
+`--no-ledger` keeps the test out of your running tally. Exit 0, 1 or 2 is a
+verdict; anything else is a crash. The Windows `.exe` also starts under Wine,
+where the PowerShell checks are skipped.
+
+To build one locally (for your own system only, PyInstaller cannot cross-build):
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install --require-hashes --only-binary=:all: -r packaging/build-requirements.txt
+.venv/bin/python -m PyInstaller --onefile --name envidia --paths src packaging/entry.py
+dist/envidia --version
+```
 
 ## Tests
 

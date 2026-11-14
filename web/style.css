@@ -114,6 +114,8 @@ a { color: var(--accent); }
   border: 1px solid var(--border); color: var(--muted); background: transparent;
 }
 .btn.ghost:hover { color: var(--accent); border-color: var(--accent); }
+.dl-files { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+.dl-files .btn { font-size: .78rem; padding: 10px 16px; color: var(--text); }
 .dl-manual { margin: min(38px, calc(clamp(12px, 2vh, 20px) + var(--tall) * .05)) 0 0; }
 .dl-all { margin: min(24px, calc(clamp(8px, 1.2vh, 12px) + var(--tall) * .035)) 0 0;
   font-size: min(1.02rem, calc(.82rem + var(--tall) * .008)); }
@@ -169,7 +171,7 @@ a { color: var(--accent); }
 .copy-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(234,179,8,.05); }
 .copy-btn.done { border-color: #22c55e; color: #22c55e; background: rgba(34,197,94,.08); }
 .term-copy { position: absolute; top: 10px; right: 10px; background: rgba(5,5,5,.85); }
-.modal :not(.terminal) > code { font-family: var(--mono); background: #1a1a1a; padding: 1px 5px; border-radius: 3px; color: #fde68a; }
+.modal :not(.terminal) > code { font-family: var(--mono); background: #1a1a1a; padding: 1px 5px; border-radius: 3px; color: #fde68a; overflow-wrap: anywhere; }
 .small { font-size: .82rem; }
 /* The dialog chips under the install block: a sample report, what it checks,
    what it cannot prove. Each opens a sheet; app.js puts focus back on the chip. */
