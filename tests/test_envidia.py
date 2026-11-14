@@ -3,6 +3,7 @@ import io
 import json
 import os
 import plistlib
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -100,7 +101,7 @@ class Processes(unittest.TestCase):
 
 
 class Linux(unittest.TestCase):
-    def make_sysfs(self, root: Path, gpu_cor="TOTAL_ERR_COR 0", gpu_width="4"):
+    def make_sysfs(self, root: Path, gpu_cor="TOTAL_ERR_COR 0", gpu_width="4", replays="37"):
         port = root / "devices/pci0000:00/0000:00:01.0"
         gpu = port / "0000:01:00.0"
         igpu = root / "devices/pci0000:00/0000:00:02.0"
@@ -114,7 +115,7 @@ class Linux(unittest.TestCase):
                   "current_link_width": gpu_width, "current_link_speed": "8.0 GT/s PCIe",
                   "aer_dev_correctable": f"RxErr 0\nBadTLP 5\nRollover 1\n{gpu_cor}",
                   "aer_dev_nonfatal": "TOTAL_ERR_NONFATAL 0", "aer_dev_fatal": "TOTAL_ERR_FATAL 0",
-                  "vbios_version": "113-D0003400_100", "gpu_busy_percent": "97"},
+                  "vbios_version": "113-D0003400_100", "gpu_busy_percent": "97", "pcie_replay_count": replays},
             igpu: {"class": "0x030000", "vendor": "0x8086", "device": "0x3e92"},
             nic: {"class": "0x020000", "vendor": "0x8086", "device": "0x15bb"},
         }
@@ -135,7 +136,8 @@ class Linux(unittest.TestCase):
         igpu, card = gpus
         self.assertFalse(igpu["has_aer"])
         self.assertEqual(linux.findings_for_pci(igpu), [])
-        self.assertEqual((card["vendor"], card["busy"]), ("AMD", 97))
+        self.assertEqual((card["vendor"], card["busy"], card["replays"]), ("AMD", 97, 37))
+        self.assertIsNone(igpu["replays"])
         self.assertEqual(card["aer"]["correctable"]["TOTAL_ERR_COR"], 8)  # card + its root port
         self.assertEqual(card["links"], [("0000:01:00.0", 4, 16)])
 
@@ -143,6 +145,7 @@ class Linux(unittest.TestCase):
         self.assertEqual((f["aer-correctable"].count, f["aer-correctable"].severity), (8, MINOR))
         self.assertIn("BadTLP 5", f["aer-correctable"].meaning)
         self.assertEqual((f["aer-fatal"].count, f["aer-fatal"].severity), (1, CAUGHT))
+        self.assertEqual((f["pcie-replays"].count, f["pcie-replays"].severity, f["pcie-replays"].scope), (37, MINOR, BOOT))
         self.assertNotIn("aer-nonfatal", f)
         self.assertEqual(f["link-width:0000:01:00.0"].severity, MINOR)
         self.assertIn("113-D0003400_100", f["vbios"].title)
@@ -154,9 +157,62 @@ class Linux(unittest.TestCase):
             card = linux.sysfs_gpus(Path(tmp))[1]
         self.assertFalse([f for f in linux.findings_for_pci(card) if f.key.startswith("link-width")])
 
+    def test_amd_replay_counter(self):
+        base = {"bdf": "g", "vendor": "AMD", "aer": {"correctable": {}, "nonfatal": {}, "fatal": {}}, "links": []}
+        heavy = by_key(linux.findings_for_pci({**base, "has_aer": False, "replays": 250}))["pcie-replays"]
+        self.assertEqual((heavy.count, heavy.severity), (250, SUS))
+        clean = by_key(linux.findings_for_pci({**base, "has_aer": False, "replays": 0}))["pcie-replays"]
+        self.assertEqual((clean.count, clean.severity), (0, CLEAN))
+        # with AER present, a zero replay count adds no second "all clear" line
+        self.assertNotIn("pcie-replays", by_key(linux.findings_for_pci({**base, "has_aer": True, "replays": 0})))
+        # no such file (NVIDIA, Intel): nothing to say
+        self.assertEqual(linux.findings_for_pci({**base, "has_aer": False, "replays": None}), [])
+
+    @unittest.skipIf(os.name == "nt", "builds a sysfs tree out of symlinks")
+    def test_system_chip_gpus_are_found_by_render_node(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_sysfs(root)
+            v3d = root / "devices/platform/soc/fec00000.v3d"
+            v3d.mkdir(parents=True)
+            (v3d / "uevent").write_text("DRIVER=v3d\nOF_NAME=v3d\nOF_COMPATIBLE_0=brcm,2711-v3d\nOF_COMPATIBLE_N=1\n")
+            drm = root / "class/drm"
+            drm.mkdir(parents=True)
+            (drm / "renderD128").mkdir()
+            (drm / "renderD128/device").symlink_to(v3d)
+            (drm / "card0").mkdir()
+            (drm / "card0/device").symlink_to(v3d)  # not a render node: must not add a second entry
+            (drm / "renderD129").mkdir()
+            (drm / "renderD129/device").symlink_to(root / "devices/pci0000:00/0000:00:01.0/0000:01:00.0")  # a PCI card
+            (drm / "renderD130").mkdir()  # no device link at all
+            socs = linux.soc_gpus(root)
+        self.assertEqual(socs, [{"id": "fec00000.v3d", "driver": "v3d", "compatible": "brcm,2711-v3d", "vendor": "Broadcom"}])
+        found = linux.findings_for_soc(socs[0])
+        self.assertEqual([(f.key, f.severity, f.count, f.gpu) for f in found],
+                         [("soc", CLEAN, 0, "fec00000.v3d"), ("builtin", CLEAN, 0, "fec00000.v3d")])
+
+    def test_no_drm_class_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(linux.soc_gpus(Path(tmp)), [])
+
+    def test_system_chip_hangs_in_the_kernel_log(self):
+        log = """msm_dpu ae01000.display-controller: [drm:hangcheck_handler] *ERROR* 7.3.0.1: hangcheck detected gpu lockup rb 0!
+msm_dpu ae01000.display-controller: [drm:recover_worker] *ERROR* 7.3.0.1: hangcheck recover!
+panfrost ff9a0000.gpu: gpu sched timeout, js=1, config=0x7300, status=0x8, head=0x2a01980, tail=0x2a01980, sched_job=0000000012345678
+v3d fec00000.v3d: [drm] *ERROR* Resetting GPU for hang.
+v3d fec00000.v3d: [drm] *ERROR* V3D_ERR_STAT: 0x00001000
+"""
+        parsed = linux.parse_kernel_log(log)
+        self.assertEqual(parsed["soc_hangs"], 3)
+        f = by_key(linux.findings_for_log(parsed, LOG, "all boots"))["soc_hangs"]
+        self.assertEqual((f.count, f.severity, f.title), (3, SUS, "Locked up and had to be reset 3 times"))
+        # the journal is searched with LOG_PATTERN first, so it has to let the same three lines through
+        lines = log.splitlines()
+        self.assertEqual([bool(re.search(linux.LOG_PATTERN, x)) for x in lines], [True, False, True, True, False])
+
     def test_kernel_log(self):
         parsed = linux.parse_kernel_log((FIXTURES / "kernel.log").read_text())
-        self.assertEqual(parsed, {"xids": {31: 1, 79: 2, 63: 1}, "amd_resets": 1, "amd_timeouts": 1, "intel_hangs": 1})
+        self.assertEqual(parsed, {"xids": {31: 1, 79: 2, 63: 1}, "amd_resets": 1, "amd_timeouts": 1, "intel_hangs": 1, "soc_hangs": 0})
         f = by_key(linux.findings_for_log(parsed, LOG, "across every boot"))
         self.assertEqual((f["xid-79"].count, f["xid-79"].severity), (2, CAUGHT))
         self.assertEqual(f["xid-63"].severity, SUS)
@@ -272,7 +328,7 @@ class VerdictAndLedger(unittest.TestCase):
 class Dedupe(unittest.TestCase):
     def test_replays_are_not_counted_on_top_of_aer(self):
         from envidia.cli import dedupe
-        make = lambda key, gpu: Finding(AROUND, key, "t", count=5, severity=MINOR, gpu=gpu)
+        make = lambda key, gpu: Finding(AROUND, key, "t", count=5, severity=MINOR, gpu=gpu)  # NVIDIA or AMD replays
         miner = lambda: Finding("behind", "proc:xmrig:9", "t", count=1, severity=CAUGHT)
         out = dedupe([make("pcie-replays", "a"), make("aer-correctable", "a"), make("pcie-replays", "b"), miner(), miner()])
         self.assertEqual([(f.key, f.gpu, f.count) for f in out], [

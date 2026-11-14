@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from . import __version__, ledger
-from .model import INFO, Evidence, Finding, judge
+from .model import CLEAN, INFO, Evidence, Finding, Verdict, judge
 from .report import render, to_json
 
 
@@ -89,6 +89,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         ev.add(*interview())
 
     verdict = judge(ev.findings)
+    if not ev.gpus and not verdict.times:
+        # "Faithful" would be a claim about a card nobody found
+        verdict = Verdict(0, CLEAN, "Nobody to question.", "No GPU was found on this machine.")
     lifetime = None if args.no_ledger else ledger.update(ledger_path, ev.boot_id, ev.findings)
 
     if args.json:

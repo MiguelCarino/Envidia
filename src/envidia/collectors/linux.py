@@ -1,5 +1,7 @@
 """Linux, any vendor: PCIe state from sysfs, driver drama from the kernel log,
-and (for AMD/Intel) per-process usage from DRM fdinfo.
+and (for everything but NVIDIA) per-process usage from DRM fdinfo. GPUs that
+are part of a system chip (Raspberry Pi, Snapdragon, Mali) are not PCIe
+devices; they are found through their DRM render node instead.
 """
 
 from __future__ import annotations
@@ -36,7 +38,12 @@ XID_MEANING = {
 XID_HARDWARE = {48, 62, 63, 64, 74, 94, 95, 119}
 XID_GONE = 79
 
-LOG_PATTERN = r"NVRM: Xid|fallen off the bus|amdgpu.*GPU reset|amdgpu.*ring .* timeout|i915.*GPU HANG|i915.*Resetting"
+# Hang messages of the system-chip drivers: msm (Adreno), panfrost (Mali), v3d (Raspberry Pi).
+SOC_HANG = r"hangcheck detected gpu lockup|gpu sched timeout|Resetting GPU for hang"
+LOG_PATTERN = (r"NVRM: Xid|fallen off the bus|amdgpu.*GPU reset|amdgpu.*ring .* timeout|i915.*GPU HANG|i915.*Resetting|"
+               + SOC_HANG)
+SOC_VENDORS = {"brcm": "Broadcom", "qcom": "Qualcomm", "arm": "Arm", "nvidia": "NVIDIA", "apple": "Apple",
+               "rockchip": "Rockchip", "amlogic": "Amlogic", "mediatek": "MediaTek", "img": "Imagination"}
 
 
 def _read(path: Path) -> Optional[str]:
@@ -94,6 +101,7 @@ def sysfs_gpus(sys_root: Path = Path("/sys")) -> List[dict]:
             "links": links,
             "speed": _read(dev / "current_link_speed"),
             "vbios": _read(dev / "vbios_version"),
+            "replays": _int(_read(dev / "pcie_replay_count")),  # amdgpu only
             "busy": _int(_read(dev / "gpu_busy_percent")),
         })
     return gpus
@@ -119,6 +127,17 @@ def findings_for_pci(d: dict) -> List[Finding]:
     else:
         out.append(Finding(AROUND, "aer-correctable", "No PCIe link errors this boot", severity=CLEAN, gpu=gpu,
                            meaning="The kernel's AER counters for the card and its bridges are all zero."))
+    replays = d.get("replays")
+    if replays:
+        out.append(Finding(
+            AROUND, "pcie-replays", f"Made the motherboard repeat itself {replays:,} time{'s' if replays != 1 else ''}",
+            count=replays, severity=SUS if replays >= 100 else MINOR, scope=BOOT, gpu=gpu,
+            meaning="The driver's PCIe replay counter: packets that arrived corrupted and were re-sent. A handful "
+                    "is noise; a climbing number means a marginal link (riser, slot, seating, power).",
+        ))
+    elif replays == 0 and not d["has_aer"]:
+        out.append(Finding(AROUND, "pcie-replays", "Zero PCIe replays this boot", severity=CLEAN, gpu=gpu,
+                           meaning="Every packet between card and motherboard arrived intact first time."))
     if nonfatal:
         out.append(Finding(
             AROUND, "aer-nonfatal", f"Dropped the conversation {nonfatal:,} time{'s' if nonfatal != 1 else ''}",
@@ -144,6 +163,39 @@ def findings_for_pci(d: dict) -> List[Finding]:
     return out
 
 
+def soc_gpus(sys_root: Path = Path("/sys")) -> List[dict]:
+    """GPUs that are not PCI devices: anything with a DRM render node whose
+    parent is a platform device rather than a PCI address."""
+    found: Dict[str, dict] = {}
+    for node in sorted((sys_root / "class/drm").glob("renderD*")):
+        try:
+            dev = (node / "device").resolve()
+        except OSError:
+            continue
+        if _BDF.match(dev.name) or not dev.is_dir():
+            continue  # a PCI card: sysfs_gpus() has it
+        uevent = dict(line.split("=", 1) for line in (_read(dev / "uevent") or "").splitlines() if "=" in line)
+        compatible = uevent.get("OF_COMPATIBLE_0", "")
+        found[dev.name] = {
+            "id": dev.name,
+            "driver": uevent.get("DRIVER", ""),
+            "compatible": compatible,
+            "vendor": SOC_VENDORS.get(compatible.split(",")[0], ""),
+        }
+    return list(found.values())
+
+
+def findings_for_soc(d: dict) -> List[Finding]:
+    return [
+        Finding(AROUND, "soc", "Part of the system chip: there is no slot to lose touch with", severity=CLEAN, gpu=d["id"],
+                meaning="Not a PCIe device, so there are no link counters to read. Driver hangs, if any, "
+                        "are counted from the kernel log."),
+        Finding(PAST, "builtin", "Built into the chip: it has only ever been with this board", severity=CLEAN, gpu=d["id"],
+                meaning="An integrated GPU has no VBIOS to reflash and cannot have been pulled from a mining "
+                        "rig. Its history is the board's history."),
+    ]
+
+
 def parse_kernel_log(text: str) -> Dict[str, object]:
     """Count the GPU-related lines that matter in kernel log text."""
     xids: Dict[int, int] = {}
@@ -154,6 +206,7 @@ def parse_kernel_log(text: str) -> Dict[str, object]:
         "amd_resets": len(re.findall(r"amdgpu.*GPU reset begin", text)),
         "amd_timeouts": len(re.findall(r"amdgpu.*ring \S+ timeout", text)),
         "intel_hangs": len(re.findall(r"i915.*GPU HANG", text)),
+        "soc_hangs": len(re.findall(SOC_HANG, text)),
     }
 
 
@@ -174,6 +227,7 @@ def findings_for_log(parsed: dict, scope: str, span: str) -> List[Finding]:
         ("amd_resets", "had to be reset by the driver", SUS, "amdgpu logged a GPU reset after a hang"),
         ("amd_timeouts", "stopped answering the driver", MINOR, "amdgpu ring timeouts, each usually followed by a reset"),
         ("intel_hangs", "hung", SUS, "i915 logged a GPU hang"),
+        ("soc_hangs", "locked up and had to be reset", SUS, "the system-chip GPU driver (msm, panfrost or v3d) logged a hang"),
     ):
         n = parsed[key]
         if n:
@@ -216,8 +270,13 @@ def drm_engine_ns(proc_root: Path = Path("/proc")) -> Dict[int, int]:
 def collect(ev: Evidence, sample_seconds: float = 2.0, nvidia_answered: bool = False) -> None:
     ev.boot_id = _read(Path("/proc/sys/kernel/random/boot_id"))
     gpus = sysfs_gpus()
-    if not gpus and not nvidia_answered:
-        ev.note("No display controllers found under /sys/bus/pci/devices.")
+    socs = soc_gpus()
+    if not gpus and not socs and not nvidia_answered:
+        ev.note("No GPU found: nothing under /sys/bus/pci/devices is a display controller, and no DRM render node exists.")
+    for d in socs:
+        name = " ".join(x for x in (d["compatible"] or d["id"], f"({d['driver']})" if d["driver"] else "") if x)
+        ev.gpu(d["id"], name, d["vendor"])
+        ev.add(*findings_for_soc(d))
     for d in gpus:
         name = f"PCI {d['vendor']} {d['device_id']}"
         lspci = run(["lspci", "-s", d["bdf"]])
@@ -238,10 +297,11 @@ def collect(ev: Evidence, sample_seconds: float = 2.0, nvidia_answered: bool = F
     else:
         found = findings_for_log(parse_kernel_log(text), scope, span)
         ev.add(*(found or [Finding(AROUND, "kernel-log", f"No GPU driver errors in the kernel log, {span}",
-                                   severity=CLEAN, meaning="No NVIDIA Xid, amdgpu reset or i915 hang messages.")]))
+                                   severity=CLEAN,
+                                   meaning="No NVIDIA Xid, amdgpu reset, i915 hang or system-chip GPU hang messages.")]))
 
     # nvidia-smi already listed processes for NVIDIA cards; fdinfo covers the rest.
-    if any(d["vendor"] != "NVIDIA" for d in gpus):
+    if socs or any(d["vendor"] != "NVIDIA" for d in gpus):
         before, started = drm_engine_ns(), time.time()
         time.sleep(max(0.2, sample_seconds))
         after, elapsed = drm_engine_ns(), time.time() - started
@@ -251,4 +311,4 @@ def collect(ev: Evidence, sample_seconds: float = 2.0, nvidia_answered: bool = F
             pct = max(0.0, (ns - before.get(pid, ns)) / (elapsed * 1e9) * 100)
             procs.append(GpuProc(pid=pid, name=exe or cmdline.split(" ")[0], exe=exe, cmdline=cmdline, gpu_pct=pct))
         ev.add(*findings_for(procs, "", window=elapsed))
-        ev.note("Per-process GPU usage on AMD/Intel only covers processes you are allowed to inspect; run as root to see all of them.")
+        ev.note("Per-process GPU usage through DRM only covers processes you are allowed to inspect; run as root to see all of them.")
