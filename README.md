@@ -230,6 +230,39 @@ python3 -m venv .venv && .venv/bin/pip install --require-hashes --only-binary=:a
 dist/envidia --version
 ```
 
+## Dependencies per platform
+
+| | Run a release file | Run from source, test | Build the executable (PyInstaller 6.22) |
+|---|---|---|---|
+| **Linux** | glibc 2.35+, x86_64 or arm64 | Python 3.9+ | Python 3.9+ (the releases use 3.12), binutils (`objdump`) |
+| **macOS** | nothing | Python 3.9+ | Python 3.9+; with Homebrew's Python the file runs only on that macOS or newer |
+| **Windows** | Windows 10 or 11, x64; Windows 11 on Arm | Python 3.9+ | Python 3.9+ |
+
+No Python packages at run time: the standard library only. What it reads, all optional (a missing tool
+means fewer checks, never a crash): on Linux `nvidia-smi` (comes with NVIDIA's driver), `journalctl` or
+`dmesg`, and `lspci` for the card's name; on macOS `ioreg`, `sysctl` and `ps`, built in; on Windows
+Windows PowerShell, built in, and `nvidia-smi`.
+
+```
+# Fedora (on an Atomic desktop, inside a toolbox)
+sudo dnf install python3 pipx git-core pciutils binutils
+# Debian 12+ / Ubuntu 22.04+
+sudo apt install python3 python3-venv pipx git pciutils binutils
+```
+
+On a Mac, with Homebrew only:
+
+```
+brew install python pipx git
+```
+
+On Windows:
+
+```
+winget install --id Python.Python.3.12
+winget install --id Git.Git
+```
+
 ## Tests
 
 ```bash
