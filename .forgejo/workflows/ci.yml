@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Forgejo CI (2026-11-25): the unit tests, on the Beelink's runner, for every branch pushed to Forgejo, so
+# a branch is checked before it is merged. They used to run only inside the build workflows, by hand, on
+# GitHub; release.yml still runs them before each build, on Linux and on the Mac.
+#
+# python:3.12-bookworm: the Python the builds use (3.12). Envidia needs nothing but the standard library.
+
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Unit tests
+    runs-on: docker
+    container:
+      image: python:3.12-bookworm
+    timeout-minutes: 10
+    steps:
+      # python:3.12-bookworm has git but no Node, and actions/checkout is a Node action: a plain fetch of
+      # the commit instead, with the job's own token as checkout would use.
+      - name: Check out (git)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$PWD"
+          git init -q .
+          git -c "http.extraHeader=Authorization: token $TOKEN" fetch -q --depth=1 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          git log -1 --format='%h %s'
+
+      - name: Unit tests
+        run: |
+          python -VV
+          PYTHONPATH=src python -m unittest discover -s tests

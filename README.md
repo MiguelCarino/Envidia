@@ -203,14 +203,17 @@ card disagrees with it, `nvidia-smi -q -x` output in an issue is the fix.
 
 ## Building the executables
 
-`.github/workflows/arm.yml` and `.github/workflows/x86.yml`, run by hand, build
-the arm64 and x86_64 files natively on GitHub's machines with PyInstaller, start
-each one once and attach them to the release for the version in `pyproject.toml`
-(a draft if there is none yet). To try a release file on your own machine:
+A `v*` tag builds them natively with PyInstaller, starts each one once and
+attaches it, with a `.sha256` beside it, to the tag's release: Linux x86_64 and
+macOS arm64 on our own machines (`.forgejo/workflows/release.yml`), and, once the
+release is published to GitHub, Linux arm64, macOS Intel and both Windows files on
+GitHub's (`.github/workflows/arm.yml` and `.github/workflows/x86.yml`). The tag must
+be `v` plus the version in `pyproject.toml`. To try a release file on your own
+machine:
 
 ```bash
-gh release download v0.1.0 -p 'envidia-0.1.0-linux-x86_64' -p 'SHA256SUMS-x86_64'
-sha256sum -c --ignore-missing SHA256SUMS-x86_64
+gh release download v0.1.0 -p 'envidia-0.1.0-linux-x86_64*'
+sha256sum -c envidia-0.1.0-linux-x86_64.sha256
 chmod +x envidia-0.1.0-linux-x86_64
 ./envidia-0.1.0-linux-x86_64 --no-ledger --stakeout 2; echo "exit $?"
 ```

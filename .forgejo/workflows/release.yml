@@ -1,0 +1,256 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Builds Envidia's standalone executables on Carino's own machines when a v* tag is pushed to Forgejo, and
+# attaches them to the Forgejo release of that tag (ci/release-upload). Nothing goes to GitHub from
+# here: check the Forgejo release, then press publish with the tag (.forgejo/workflows/publish.yml).
+# Moved from GitHub's arm.yml and x86.yml, 2026-11-25. PyInstaller cannot cross-build, so each file is
+# built natively, run once, and attached:
+#
+#   linux   the Beelink's runner (docker), in ubuntu:22.04 as on GitHub, for its glibc 2.35 floor:
+#           envidia-<version>-linux-x86_64
+#   macos   the Mac's runner (git/mac-runner in carino/beelink): envidia-<version>-macos-arm64. While the
+#           Mac sleeps this job waits for it; the Linux file is attached already.
+#
+# Still built on GitHub, when the published tag reaches it (no such machine here): Linux arm64 and Windows
+# arm64 (.github/workflows/arm.yml), macOS Intel and Windows x86_64 (.github/workflows/x86.yml: the
+# macOS one needs an x86_64 Python, and Envidia does not build universal2). They add their files to the
+# same GitHub release.
+#
+# Python: 3.12 from python-build-standalone (pinned below, checked by SHA-256) rather than the machine's
+# own. On the Mac that is not a choice: Homebrew's Python is built for the macOS it runs on, and
+# PyInstaller bundles it, so the executable would refuse every older macOS; python-build-standalone's is
+# built for macOS 11 and newer, like the python.org build GitHub's setup-python gave. On Linux it keeps
+# the same Python, current and patched, with nothing newer than glibc 2.17 in it.
+#
+# Each file comes with its checksum beside it, <file>.sha256 (sha256sum format): the arm64 and x86_64
+# files are no longer built in one place, so there is no single SHA256SUMS-arm64 / -x86_64 any more.
+# Nothing is signed (ad hoc on the Mac, as before); there are no secrets.
+#
+# Run by hand: Actions -> release -> Run workflow, with the tag (it must exist on Forgejo). That builds the
+# tag's tree and attaches to the tag's release, as a push of it would. The version in the file names is
+# pyproject.toml's, and the tag must be v<that version> (or v<that version>-something).
+
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag to build and attach to (v1.2.3)
+        required: true
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+  # python-build-standalone: the release, the Python, and each archive's SHA-256 (from that release's
+  # SHA256SUMS); bump all four together
+  PBS_RELEASE: '20261009'
+  PBS_PYTHON: 3.12.15
+  PBS_LINUX_SHA256: 5864001bf969db329fadc2b654c4878c6027d170c6bd77e28f88666260bcaf63
+  PBS_MACOS_SHA256: 83dcb04777c798bd95f3687acf9ae84b09860272ee6bdfb05be8bcf9447f75b8
+  # The release's text, used by whichever job makes the release (@V@ is the version). It names all six
+  # files: the four built on GitHub join the release there.
+  NOTES: |
+    Standalone executables: no Python, no Git, nothing to install.
+
+    | System | File |
+    | --- | --- |
+    | Linux x86_64 (glibc 2.35 or newer) | `envidia-@V@-linux-x86_64` |
+    | Linux arm64 (glibc 2.35 or newer) | `envidia-@V@-linux-arm64` |
+    | macOS, Apple silicon | `envidia-@V@-macos-arm64` |
+    | macOS, Intel | `envidia-@V@-macos-x86_64` |
+    | Windows 10 or 11, x64 | `envidia-@V@-windows-x86_64.exe` |
+    | Windows 11 on Arm | `envidia-@V@-windows-arm64.exe` |
+
+    **Linux and macOS:** `chmod +x` the file, then run it. On a Mac, clear the download mark first, since the file is signed ad hoc and not notarised: `xattr -d com.apple.quarantine envidia-@V@-macos-arm64` (or `-macos-x86_64`).
+
+    **Windows:** run it from PowerShell or a Command Prompt. It is not code-signed, so SmartScreen may warn: choose *More info* ▸ *Run anyway*.
+
+    Check each file against the `.sha256` file of the same name: `sha256sum -c envidia-@V@-linux-x86_64.sha256` (on a Mac, `shasum -a 256 -c`).
+
+    Experimental. Each executable was built and started once on the machine that built it, which proves it starts and reports, not that it reads a card correctly. Only the macOS collector has been tried on real hardware (an Apple M2).
+
+jobs:
+  linux:
+    name: Linux x86_64
+    runs-on: docker
+    # 22.04 for its glibc 2.35: the executable runs on anything that new or newer
+    container:
+      image: ubuntu:22.04
+    timeout-minutes: 30
+    steps:
+      # git for the checkout, curl for Python, binutils for PyInstaller (objdump), python3 for
+      # release-upload
+      - name: Install the tools
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            git ca-certificates curl binutils python3 >/dev/null
+
+      # No Node in ubuntu:22.04 (its own is too old for actions/checkout): a plain fetch of the tag, with
+      # the job's own token as checkout would use.
+      - name: Check out the tag (git)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$PWD"
+          git init -q .
+          git -c "http.extraHeader=Authorization: token $TOKEN" fetch -q --depth=1 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "+refs/tags/$TAG:refs/tags/$TAG"
+          git -c advice.detachedHead=false checkout -q "refs/tags/$TAG^{commit}"
+          git log -1 --format='%h %s'
+
+      - name: Python ${{ env.PBS_PYTHON }} (python-build-standalone)
+        run: |
+          set -euo pipefail
+          dir=/opt/pbs
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 -o "$dir/python.tar.gz" \
+            "https://github.com/astral-sh/python-build-standalone/releases/download/$PBS_RELEASE/cpython-$PBS_PYTHON%2B$PBS_RELEASE-x86_64-unknown-linux-gnu-install_only.tar.gz"
+          echo "$PBS_LINUX_SHA256  $dir/python.tar.gz" | sha256sum -c -
+          tar -xzf "$dir/python.tar.gz" -C "$dir"
+          echo "PY=$dir/python/bin/python3" >> "$GITHUB_ENV"
+
+      - name: This is an x86_64 Python
+        run: |
+          "$PY" -c "import platform, sys; m = platform.machine().lower(); print(sys.version, m); sys.exit(m not in ('x86_64', 'amd64'))"
+
+      - name: Unit tests
+        run: PYTHONPATH=src "$PY" -m unittest discover -s tests
+
+      - name: Version
+        id: version
+        run: |
+          set -euo pipefail
+          version=$("$PY" -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          case "$TAG" in
+            "v$version"|"v$version"-*) ;;
+            *) echo "::error::the tag $TAG is not v$version (pyproject.toml's version)"; exit 1 ;;
+          esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          { echo "notes<<__NOTES__"; printf '%s\n' "${NOTES//@V@/$version}"; echo "__NOTES__"; } >> "$GITHUB_OUTPUT"
+
+      - name: Build the executable
+        run: |
+          "$PY" -m pip install --disable-pip-version-check -q --root-user-action=ignore --require-hashes \
+            --only-binary=:all: -r packaging/build-requirements.txt
+          "$PY" -m PyInstaller --onefile --name envidia --paths src packaging/entry.py
+
+      # Exit status 0, 1 and 2 are all verdicts; anything else is a crash.
+      - name: Run it once
+        run: |
+          dist/envidia --version
+          code=0
+          dist/envidia --no-ledger --stakeout 1 --json > report.json || code=$?
+          cat report.json
+          test "$code" -le 2
+          "$PY" -c "import json; d = json.load(open('report.json')); print('verdict:', d['verdict'])"
+          # the report for people, piped, which is where a non-UTF-8 console would bite
+          dist/envidia --no-ledger --no-color --stakeout 1 | tail -n 4 || test "${PIPESTATUS[0]}" -le 2
+
+      - name: Name it
+        run: |
+          set -euo pipefail
+          out="envidia-${{ steps.version.outputs.version }}-linux-x86_64"
+          mv dist/envidia "$out"
+          sha256sum "$out" > "$out.sha256"
+          cat "$out.sha256"
+
+      - uses: https://git.carino.systems/ci/release-upload@v1
+        with:
+          tag: ${{ env.TAG }}
+          notes: ${{ steps.version.outputs.notes }}
+          files: |
+            envidia-*-linux-x86_64
+            envidia-*-linux-x86_64.sha256
+
+  macos:
+    name: macOS arm64
+    runs-on: macos
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      # Into a folder of its own, removed at the end, and not put on PATH: release-upload keeps the Mac's
+      # own python3 (whose TLS knows the Mac's certificates).
+      - name: Python ${{ env.PBS_PYTHON }} (python-build-standalone)
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d "${TMPDIR:-/tmp}/envidia-python.XXXXXX")
+          echo "PYDIR=$dir" >> "$GITHUB_ENV"
+          curl -fsSL --retry 3 -o "$dir/python.tar.gz" \
+            "https://github.com/astral-sh/python-build-standalone/releases/download/$PBS_RELEASE/cpython-$PBS_PYTHON%2B$PBS_RELEASE-aarch64-apple-darwin-install_only.tar.gz"
+          echo "$PBS_MACOS_SHA256  $dir/python.tar.gz" | shasum -a 256 -c -
+          tar -xzf "$dir/python.tar.gz" -C "$dir"
+          echo "PY=$dir/python/bin/python3" >> "$GITHUB_ENV"
+
+      - name: This is an arm64 Python
+        run: |
+          "$PY" -c "import platform, sys; m = platform.machine().lower(); print(sys.version, m); sys.exit(m not in ('arm64', 'aarch64'))"
+
+      - name: Unit tests
+        run: PYTHONPATH=src "$PY" -m unittest discover -s tests
+
+      - name: Version
+        id: version
+        run: |
+          set -euo pipefail
+          version=$("$PY" -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          case "$TAG" in
+            "v$version"|"v$version"-*) ;;
+            *) echo "::error::the tag $TAG is not v$version (pyproject.toml's version)"; exit 1 ;;
+          esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          { echo "notes<<__NOTES__"; printf '%s\n' "${NOTES//@V@/$version}"; echo "__NOTES__"; } >> "$GITHUB_OUTPUT"
+
+      - name: Build the executable
+        run: |
+          "$PY" -m pip install --disable-pip-version-check -q --require-hashes --only-binary=:all: \
+            -r packaging/build-requirements.txt
+          "$PY" -m PyInstaller --onefile --name envidia --paths src packaging/entry.py
+
+      # Exit status 0, 1 and 2 are all verdicts; anything else is a crash.
+      - name: Run it once
+        run: |
+          dist/envidia --version
+          code=0
+          dist/envidia --no-ledger --stakeout 1 --json > report.json || code=$?
+          cat report.json
+          test "$code" -le 2
+          "$PY" -c "import json; d = json.load(open('report.json')); print('verdict:', d['verdict'])"
+          # the report for people, piped, which is where a non-UTF-8 console would bite
+          dist/envidia --no-ledger --no-color --stakeout 1 | tail -n 4 || test "${PIPESTATUS[0]}" -le 2
+
+      - name: Name it
+        run: |
+          set -euo pipefail
+          out="envidia-${{ steps.version.outputs.version }}-macos-arm64"
+          mv dist/envidia "$out"
+          shasum -a 256 "$out" > "$out.sha256"
+          cat "$out.sha256"
+
+      - uses: https://git.carino.systems/ci/release-upload@v1
+        with:
+          tag: ${{ env.TAG }}
+          notes: ${{ steps.version.outputs.notes }}
+          files: |
+            envidia-*-macos-arm64
+            envidia-*-macos-arm64.sha256
+
+      - name: Remove the Python
+        if: always()
+        run: |
+          if [ -n "${PYDIR:-}" ]; then rm -rf "$PYDIR"; fi
