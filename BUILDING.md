@@ -18,8 +18,9 @@ there.
 | macOS | x86-64 | `envidia-<v>-macos-x86_64`, `envidia-<v>-macos-x86_64.sha256` | GitHub (published release, `macos-15-intel`, setup-python 3.12) | `x86.yml` on GitHub |
 | Windows | x86-64 | `envidia-<v>-windows-x86_64.exe`, `envidia-<v>-windows-x86_64.exe.sha256` | GitHub (published release, `windows-2022`, setup-python 3.12) | `x86.yml` on GitHub |
 
-`<v>` is the `version` in `pyproject.toml` (now 0.1.0). Each `.sha256` is in `sha256sum` format. There is no
-combined SHA256SUMS file.
+`<v>` is the release's version: the tag without its `v`, which must be the `version` in `pyproject.toml` (now
+0.1.0). Each `.sha256` is in `sha256sum` format. There is no combined SHA256SUMS file; each Forgejo job also
+attaches `SHA256SUMS-<job>.sig`, its files' hashes signed with Carino's build key.
 
 ## Release a version
 
@@ -33,9 +34,15 @@ combined SHA256SUMS file.
    `arm.yml` and `x86.yml`, which add their four files to the same GitHub release (making it if it is not there
    yet).
 
-Rebuilding a tag's files: release.yml takes the tag through `workflow_dispatch` (input `tag`, required; the tag
-must exist on Forgejo): `git/ci run Envidia release.yml tag=vX.Y.Z`. On GitHub, `arm.yml` and `x86.yml` take the
+Rebuilding a tag's files: release.yml takes the tag through `workflow_dispatch` (input `tag`; the tag must exist
+on Forgejo): `git/ci run Envidia release.yml tag=vX.Y.Z`. On GitHub, `arm.yml` and `x86.yml` take the
 same `tag` input from Run workflow; a file of the same name is replaced.
+
+Testing builds: release.yml also builds main every night when it has new commits, and whenever it is started
+without a tag (`git/ci run Envidia release.yml`). Each is a Forgejo pre-release `testing-<date>.<run>` with the
+Linux x86-64 and macOS arm64 files only, version `<newest tag's>+testing.<date>.<run>` (in the file names and in
+`envidia --version`, stamped into the job's checkout, never committed); the newest five are kept. They never go
+to GitHub.
 
 ## Build by hand
 

@@ -24,22 +24,40 @@
 #
 # Each file comes with its checksum beside it, <file>.sha256 (sha256sum format): the arm64 and x86_64
 # files are no longer built in one place, so there is no single SHA256SUMS-arm64 / -x86_64 any more.
-# Nothing is signed (ad hoc on the Mac, as before); there are no secrets.
+# Each job also attaches SHA256SUMS-<job>.sig: its files' hashes, the version and the channel (testing,
+# release or prerelease), signed with Carino's build key (the org secret CARINO_BUILD_KEY). The executables
+# themselves are not signed (ad hoc on the Mac, as before).
+#
+# The same jobs make the testing builds of main: every night when main has commits since the last one, and
+# whenever it's started by hand without a tag (git/ci run Envidia release.yml). Each is a pre-release,
+# testing-<date>.<run>, version 0.1.0+testing.20261127.12 (the newest tag's, plus build metadata); the
+# newest five are kept. The plan job decides which (ci/release-upload, mode plan) and makes the release
+# (with NOTES below for a tag); the others check out its tag. Testing builds never reach GitHub (publish
+# takes only v* tags), so they have only the two files built here: no Linux arm64, macOS Intel or Windows.
+#
+# The version is the plan's, never read off the tag: the file names carry it as it is, and each job writes
+# it into src/envidia/__init__.py in its checkout only (never committed), so `envidia --version` and the
+# report say it as it is too (0.1.0+testing.20261127.12, 0.1.0-rc1). Nothing here reads Python's package
+# metadata (PyInstaller freezes src/ directly), so pyproject.toml is left alone; were it stamped, the
+# testing form is valid PEP 440 already (a local version). A release tag must be v<pyproject.toml's
+# version>, a pre-release tag v<that version>-something; a testing build is whatever main has.
 #
 # Run by hand: Actions -> release -> Run workflow, with the tag (it must exist on Forgejo). That builds the
-# tag's tree and attaches to the tag's release, as a push of it would. The version in the file names is
-# pyproject.toml's, and the tag must be v<that version> (or v<that version>-something).
+# tag's tree and attaches to the tag's release, as a push of it would; with no tag, a testing build of main.
 
 name: release
 
 on:
   push:
     tags: ['v*']
+  schedule:
+    - cron: '0 9 * * *'   # 09:00 UTC; a testing build only when main has new commits
   workflow_dispatch:
     inputs:
       tag:
-        description: The tag to build and attach to (v1.2.3)
-        required: true
+        description: 'An existing tag to build again (v1.2.3); empty: a testing build of main'
+        required: false
+        default: ''
 
 concurrency:
   group: release-${{ inputs.tag || github.ref }}
@@ -50,43 +68,74 @@ defaults:
     shell: bash
 
 env:
-  TAG: ${{ inputs.tag || github.ref_name }}
   # python-build-standalone: the release, the Python, and each archive's SHA-256 (from that release's
   # SHA256SUMS); bump all four together
   PBS_RELEASE: '20261009'
   PBS_PYTHON: 3.12.15
   PBS_LINUX_SHA256: 5864001bf969db329fadc2b654c4878c6027d170c6bd77e28f88666260bcaf63
   PBS_MACOS_SHA256: 83dcb04777c798bd95f3687acf9ae84b09860272ee6bdfb05be8bcf9447f75b8
-  # The release's text, used by whichever job makes the release (@V@ is the version). It names all six
-  # files: the four built on GitHub join the release there.
-  NOTES: |
-    Standalone executables: no Python, no Git, nothing to install.
-
-    | System | File |
-    | --- | --- |
-    | Linux x86_64 (glibc 2.35 or newer) | `envidia-@V@-linux-x86_64` |
-    | Linux arm64 (glibc 2.35 or newer) | `envidia-@V@-linux-arm64` |
-    | macOS, Apple silicon | `envidia-@V@-macos-arm64` |
-    | macOS, Intel | `envidia-@V@-macos-x86_64` |
-    | Windows 10 or 11, x64 | `envidia-@V@-windows-x86_64.exe` |
-    | Windows 11 on Arm | `envidia-@V@-windows-arm64.exe` |
-
-    **Linux and macOS:** `chmod +x` the file, then run it. On a Mac, clear the download mark first, since the file is signed ad hoc and not notarised: `xattr -d com.apple.quarantine envidia-@V@-macos-arm64` (or `-macos-x86_64`).
-
-    **Windows:** run it from PowerShell or a Command Prompt. It is not code-signed, so SmartScreen may warn: choose *More info* ▸ *Run anyway*.
-
-    Check each file against the `.sha256` file of the same name: `sha256sum -c envidia-@V@-linux-x86_64.sha256` (on a Mac, `shasum -a 256 -c`).
-
-    Experimental. Each executable was built and started once on the machine that built it, which proves it starts and reports, not that it reads a card correctly. Only the macOS collector has been tried on real hardware (an Apple M2).
 
 jobs:
+  plan:
+    runs-on: docker
+    timeout-minutes: 5
+    container:
+      image: python:3.12-slim-bookworm
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
+      channel: ${{ steps.plan.outputs.channel }}
+    steps:
+      # A tag's release text (@V@ is the version, the tag without its v; a testing build's is the plan's own).
+      # It names all six files: the four built on GitHub join the release there.
+      - name: The release's text
+        id: notes
+        env:
+          TAG: ${{ github.event.inputs.tag || (github.ref_type == 'tag' && github.ref_name || '') }}
+          NOTES: |
+            Standalone executables: no Python, no Git, nothing to install.
+
+            | System | File |
+            | --- | --- |
+            | Linux x86_64 (glibc 2.35 or newer) | `envidia-@V@-linux-x86_64` |
+            | Linux arm64 (glibc 2.35 or newer) | `envidia-@V@-linux-arm64` |
+            | macOS, Apple silicon | `envidia-@V@-macos-arm64` |
+            | macOS, Intel | `envidia-@V@-macos-x86_64` |
+            | Windows 10 or 11, x64 | `envidia-@V@-windows-x86_64.exe` |
+            | Windows 11 on Arm | `envidia-@V@-windows-arm64.exe` |
+
+            **Linux and macOS:** `chmod +x` the file, then run it. On a Mac, clear the download mark first, since the file is signed ad hoc and not notarised: `xattr -d com.apple.quarantine envidia-@V@-macos-arm64` (or `-macos-x86_64`).
+
+            **Windows:** run it from PowerShell or a Command Prompt. It is not code-signed, so SmartScreen may warn: choose *More info* ▸ *Run anyway*.
+
+            Check each file against the `.sha256` file of the same name: `sha256sum -c envidia-@V@-linux-x86_64.sha256` (on a Mac, `shasum -a 256 -c`).
+
+            Experimental. Each executable was built and started once on the machine that built it, which proves it starts and reports, not that it reads a card correctly. Only the macOS collector has been tried on real hardware (an Apple M2).
+        run: |
+          { echo "notes<<__NOTES__"; printf '%s\n' "${NOTES//@V@/${TAG#v}}"; echo "__NOTES__"; } >> "$GITHUB_OUTPUT"
+
+      - uses: https://git.carino.systems/ci/release-upload@v1
+        id: plan
+        with:
+          mode: plan
+          tag: ${{ github.event.inputs.tag }}
+          name: Envidia
+          notes: ${{ steps.notes.outputs.notes }}
+
   linux:
     name: Linux x86_64
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
     runs-on: docker
     # 22.04 for its glibc 2.35: the executable runs on anything that new or newer
     container:
       image: ubuntu:22.04
     timeout-minutes: 30
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      CHANNEL: ${{ needs.plan.outputs.channel }}
     steps:
       # git for the checkout, curl for Python, binutils for PyInstaller (objdump), python3 for
       # release-upload
@@ -128,17 +177,24 @@ jobs:
       - name: Unit tests
         run: PYTHONPATH=src "$PY" -m unittest discover -s tests
 
+      # The plan's version into this checkout, never committed (the header says why); a tag's must be
+      # pyproject.toml's. Python rather than sed -i, which differs on the Mac.
       - name: Version
-        id: version
         run: |
           set -euo pipefail
-          version=$("$PY" -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
-          case "$TAG" in
-            "v$version"|"v$version"-*) ;;
-            *) echo "::error::the tag $TAG is not v$version (pyproject.toml's version)"; exit 1 ;;
+          have=$("$PY" -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          case $CHANNEL in
+            release) want=$VERSION ;;
+            prerelease) want=${VERSION%%-*} ;;
+            *) want=$have ;;
           esac
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          { echo "notes<<__NOTES__"; printf '%s\n' "${NOTES//@V@/$version}"; echo "__NOTES__"; } >> "$GITHUB_OUTPUT"
+          [ "$have" = "$want" ] || { echo "::error::the tag $TAG is not v$have (pyproject.toml's version)"; exit 1; }
+          "$PY" -I -c 'import os, re, sys
+          p = "src/envidia/__init__.py"
+          s, n = re.subn(r"^__version__ = \".*\"$", "__version__ = \"%s\"" % os.environ["VERSION"], open(p).read(), flags=re.M)
+          open(p, "w").write(s)
+          sys.exit(n != 1)'
+          test "$("$PY" -I -c 'import sys; sys.path.insert(0, "src"); import envidia; print(envidia.__version__)')" = "$VERSION"
 
       - name: Build the executable
         run: |
@@ -161,7 +217,7 @@ jobs:
       - name: Name it
         run: |
           set -euo pipefail
-          out="envidia-${{ steps.version.outputs.version }}-linux-x86_64"
+          out="envidia-$VERSION-linux-x86_64"
           mv dist/envidia "$out"
           sha256sum "$out" > "$out.sha256"
           cat "$out.sha256"
@@ -169,15 +225,23 @@ jobs:
       - uses: https://git.carino.systems/ci/release-upload@v1
         with:
           tag: ${{ env.TAG }}
-          notes: ${{ steps.version.outputs.notes }}
+          version: ${{ env.VERSION }}
+          channel: ${{ env.CHANNEL }}
+          sign-key: ${{ secrets.CARINO_BUILD_KEY }}
           files: |
             envidia-*-linux-x86_64
             envidia-*-linux-x86_64.sha256
 
   macos:
     name: macOS arm64
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
     runs-on: macos
     timeout-minutes: 30
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      CHANNEL: ${{ needs.plan.outputs.channel }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -204,17 +268,24 @@ jobs:
       - name: Unit tests
         run: PYTHONPATH=src "$PY" -m unittest discover -s tests
 
+      # The plan's version into this checkout, never committed (the header says why); a tag's must be
+      # pyproject.toml's. Python rather than sed -i, which differs on the Mac.
       - name: Version
-        id: version
         run: |
           set -euo pipefail
-          version=$("$PY" -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
-          case "$TAG" in
-            "v$version"|"v$version"-*) ;;
-            *) echo "::error::the tag $TAG is not v$version (pyproject.toml's version)"; exit 1 ;;
+          have=$("$PY" -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          case $CHANNEL in
+            release) want=$VERSION ;;
+            prerelease) want=${VERSION%%-*} ;;
+            *) want=$have ;;
           esac
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          { echo "notes<<__NOTES__"; printf '%s\n' "${NOTES//@V@/$version}"; echo "__NOTES__"; } >> "$GITHUB_OUTPUT"
+          [ "$have" = "$want" ] || { echo "::error::the tag $TAG is not v$have (pyproject.toml's version)"; exit 1; }
+          "$PY" -I -c 'import os, re, sys
+          p = "src/envidia/__init__.py"
+          s, n = re.subn(r"^__version__ = \".*\"$", "__version__ = \"%s\"" % os.environ["VERSION"], open(p).read(), flags=re.M)
+          open(p, "w").write(s)
+          sys.exit(n != 1)'
+          test "$("$PY" -I -c 'import sys; sys.path.insert(0, "src"); import envidia; print(envidia.__version__)')" = "$VERSION"
 
       - name: Build the executable
         run: |
@@ -237,7 +308,7 @@ jobs:
       - name: Name it
         run: |
           set -euo pipefail
-          out="envidia-${{ steps.version.outputs.version }}-macos-arm64"
+          out="envidia-$VERSION-macos-arm64"
           mv dist/envidia "$out"
           shasum -a 256 "$out" > "$out.sha256"
           cat "$out.sha256"
@@ -245,7 +316,9 @@ jobs:
       - uses: https://git.carino.systems/ci/release-upload@v1
         with:
           tag: ${{ env.TAG }}
-          notes: ${{ steps.version.outputs.notes }}
+          version: ${{ env.VERSION }}
+          channel: ${{ env.CHANNEL }}
+          sign-key: ${{ secrets.CARINO_BUILD_KEY }}
           files: |
             envidia-*-macos-arm64
             envidia-*-macos-arm64.sha256
