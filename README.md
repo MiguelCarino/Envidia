@@ -203,6 +203,8 @@ card disagrees with it, `nvidia-smi -q -x` output in an issue is the fix.
 
 ## Building the executables
 
+Build instructions: [BUILDING.md](BUILDING.md).
+
 A `v*` tag builds them natively with PyInstaller, starts each one once and
 attaches it, with a `.sha256` beside it, to the tag's release: Linux x86_64 and
 macOS arm64 on our own machines (`.forgejo/workflows/release.yml`), and, once the
